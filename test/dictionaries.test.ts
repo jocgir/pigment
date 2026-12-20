@@ -1,37 +1,42 @@
-// The dictionaries (public/dict/) agree with meta.json: every file there, of the right size and letters, flags only
-// the kinds the language declares, and its examples and first game are words of it.
+// The languages Pigment offers: descaps-words' lists (which test their own files) with how Pigment plays them
+// (shared/langs.ts). Every language of descaps-words is offered; its keyboard has every letter; its examples and its
+// first game are words of it, flagged as they say.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import meta from '../public/dict/meta.json' with { type: 'json' };
-import { FLAGS, LAYOUTS, parseDictionary, type WordLangs } from '../shared/words.ts';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import meta from 'descaps-words/meta.json' with { type: 'json' };
+import { PLAY, wordLangs } from '../shared/langs.ts';
+import { FLAGS, LAYOUTS, parseDictionary, type WordLists } from '../shared/words.ts';
 import { feedback } from '../shared/feedback.ts';
 
-const langs = meta as unknown as WordLangs;
-const read = (f: string) => readFileSync(new URL(`../public/dict/${f}`, import.meta.url), 'utf8');
+const lists = meta as unknown as WordLists;
+const langs = wordLangs(lists);
+const dir = dirname(createRequire(import.meta.url).resolve('descaps-words/meta.json'));
+const load = (code: string, len: number) => parseDictionary(readFileSync(join(dir, `${code}-${len}.txt`), 'utf8'), readFileSync(join(dir, `${code}-${len}.f.txt`), 'utf8'), len, lists[code].lengths[len].common, lists[code].letters);
 
-test('every language: its files, counts, letters and flags', () => {
+test("every language of descaps-words is offered, and only those", () => {
+  assert.deepEqual(Object.keys(langs).sort(), Object.keys(lists).sort());
+  assert.deepEqual(Object.keys(PLAY).sort(), Object.keys(lists).sort());
+});
+
+test('every language: its keyboard has every letter, and examples for every flag it knows', () => {
   for (const [code, l] of Object.entries(langs)) {
-    assert.ok(LAYOUTS[l.layout], `${code}: layout`);
-    assert.ok([...l.letters].every(c => LAYOUTS[l.layout].join('').includes(c)), `${code}: its keyboard has every letter`);
-    const allowed = l.flags.reduce((m, f) => m | FLAGS[f], 0);
-    for (const [len, { words, common }] of Object.entries(l.lengths)) {
-      const d = parseDictionary(read(`${code}-${len}.txt`), read(`${code}-${len}.f.txt`), +len, common, l.letters);
-      assert.equal(d.words.length, words, `${code}-${len}: count`);
-      assert.ok(common > 0 && common <= words, `${code}-${len}: common`);
-      assert.equal(read(`${code}-${len}.f.txt`).trim().length, words, `${code}-${len}: one flag per word`);
-      assert.equal(d.set.size, words, `${code}-${len}: no word twice`);
-      assert.ok(d.flags.every(f => (f & ~allowed) === 0), `${code}-${len}: only the flags it declares`);
-    }
+    assert.ok([...l.letters].every(c => LAYOUTS[l.layout].join('').includes(c)), `${code}: keyboard`);
+    for (const f of l.flags) assert.ok(l.examples[f], `${code}: an example of ${f}`);
   }
 });
 
-test('every language: its examples and its first game are words of it', () => {
+test('every language: its examples are words flagged as they say, and its first game shows some colour', () => {
   for (const [code, l] of Object.entries(langs)) {
-    const has = (w: string) => read(`${code}-${w.length}.txt`).trim().match(new RegExp(`.{${w.length}}`, 'g'))!.includes(w);
-    for (const f of l.flags) for (const w of l.examples[f]!.split(', ')) assert.ok(has(w), `${code}: ${w}`);
+    for (const f of l.flags) for (const w of l.examples[f]!.split(', ')) {
+      const d = load(code, w.length), i = d.words.indexOf(w);
+      assert.ok(i >= 0, `${code}: ${w} is a word`);
+      assert.ok(d.flags[i] & FLAGS[f], `${code}: ${w} is flagged ${f}`);
+    }
     const [guess, answer] = l.sample;
-    assert.ok(has(guess) && has(answer), `${code}: ${guess} ${answer}`);
-    assert.notEqual(feedback(guess, answer), '0'.repeat(guess.length), `${code}: the first game shows some colour`);
+    assert.ok(load(code, guess.length).set.has(guess) && load(code, answer.length).set.has(answer), `${code}: ${guess} ${answer}`);
+    assert.notEqual(feedback(guess, answer), '0'.repeat(guess.length), `${code}: ${guess} ${answer}`);
   }
 });

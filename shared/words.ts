@@ -1,29 +1,34 @@
-// The dictionaries (public/dict/, built by scripts/dict/) and what is done with their words, apart from the page.
-// A dictionary is two files per language and length: <lang>-<L>.txt, every word concatenated (no separator: each is
-// L letters), most common first; and <lang>-<L>.f.txt, one character per word whose code minus 48 is its flags
-// (feminine, plural, conjugated verb, proper noun). meta.json says what each language has.
+// The dictionaries (descaps-words, shared with Ensemble; copied into public/dict/ by the build) and what is done with
+// their words, apart from the page. A dictionary is two files per language and length: <lang>-<L>.txt, every word
+// concatenated (no separator: each is L letters), most common first; and <lang>-<L>.f.txt, one character per word
+// whose code minus 48 is its flags (feminine, plural, conjugated verb, proper noun). descaps-words' meta.json says
+// what each language has; shared/langs.ts how Pigment plays it.
 import { feedback } from './feedback.ts';
 
 /** What a word may be, for the games that refuse it as an answer. */
 export const FLAGS = { feminine: 1, plural: 2, conjugated: 4, proper: 8 } as const;
 export type Flag = keyof typeof FLAGS;
 
-/** A language of words (meta.json). */
-export interface WordLang {
+/** A language's word lists (descaps-words' meta.json). */
+export interface WordList {
   /** The game's letters: the words use only these (accents folded, Ñ kept in Spanish). */
   letters: string;
-  /** The keyboard shown first for this language. */
-  layout: Layout;
   /** The flags its dictionary has, in the order the options are shown. */
   flags: Flag[];
-  /** Examples of each flag, in this language: « PORTS, MERES ». */
-  examples: Partial<Record<Flag, string>>;
   /** Where its words and frequencies come from (shown in the footer). */
   sources: string;
-  /** The example game a first visit shows: a guess and the answer it was played against. */
-  sample: [guess: string, answer: string];
   /** Per word length: how many words, and how many of them are common (the rest are rare). */
   lengths: Record<string, { words: number; common: number }>;
+}
+export type WordLists = Record<string, WordList>;
+/** A language of words as Pigment offers it: its lists, and how it is played (shared/langs.ts). */
+export interface WordLang extends WordList {
+  /** The keyboard shown first for this language. */
+  layout: Layout;
+  /** Examples of each flag, in this language: « PORTS, MERES ». */
+  examples: Partial<Record<Flag, string>>;
+  /** The example game a first visit shows: a guess and the answer it was played against. */
+  sample: [guess: string, answer: string];
 }
 export type WordLangs = Record<string, WordLang>;
 

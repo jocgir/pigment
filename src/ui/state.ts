@@ -6,7 +6,7 @@ import type { Flag, Layout, Row } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 
 export interface State {
-  /** The language of the words (meta.json's keys), apart from the page's language. */
+  /** The language of the words (a key of WORD_LANGS), apart from the page's language. */
   words: string;
   len: number;
   rows: Row[];

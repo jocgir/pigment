@@ -11,16 +11,16 @@ Recopiez votre partie de Wordle case par case : Pigment liste les mots encore po
 - **Sans compte, rien n'est envoyé** : la partie reste dans le navigateur (localStorage). Pigment utilise le code commun des apps de descaps.ca ([descaps-common](https://github.com/jocgir/descaps-common) : langues, menu des langues, app installable), mais n'est pas l'une des apps avec connexion : ni compte, ni base de données, ni place dans leur sélecteur d'apps.
 - **Installable** sur un téléphone ou un ordinateur, et utilisable hors ligne une fois ouverte.
 
-Pigment est un logiciel libre ([AGPL-3.0](LICENSE)). Les listes de mots ont leurs propres licences : voir [Dictionnaires](#dictionnaires).
+Pigment est un logiciel libre ([AGPL-3.0](LICENSE)). Les listes de mots viennent de [descaps-words](https://github.com/jocgir/descaps-words), avec leurs propres licences.
 
 ## Organisation
 
 - `src/ui/` : la page, en TypeScript, regroupée par esbuild dans `public/app.js` :
   `main.ts` (point d'entrée, tous les écouteurs), `page.ts` (le cadre, redessiné quand la langue change), `board.ts` (la grille et le clavier), `results.ts` (le compte, les suggestions, la liste, la carte des lettres), `state.ts` (la partie, gardée dans ce navigateur, et l'annulation), `dictionaries.ts` (le chargement des mots), `lang.ts` (la langue de la page), `worker.ts` (le worker qui note les essais), `dom.ts` ;
-- `shared/` : ce que la page et les tests partagent : `feedback.ts` (les couleurs d'un essai, les cases certaines), `words.ts` (dictionnaires, indicateurs, claviers, candidats, filtre de la liste), `entropy.ts` (la note des essais) ;
+- `shared/` : ce que la page et les tests partagent : `feedback.ts` (les couleurs d'un essai, les cases certaines), `words.ts` (dictionnaires, indicateurs, claviers, candidats, filtre de la liste), `langs.ts` (comment se joue chaque langue de mots : son clavier, ses exemples, sa partie de départ), `entropy.ts` (la note des essais) ;
 - `locales/ui/<langue>.json` : chaque phrase de la page, en ICU MessageFormat ; le français est la source ;
-- `public/` : `index.html`, `style.css`, les icônes, et `dict/` (les dictionnaires et `meta.json`) ;
-- `scripts/` : `build.mjs` (dist/ pour le déploiement), `build-ui.mjs` (le paquet de la page), `pwa.mjs` (l'app installable), `dict/` (la construction des dictionnaires) ;
+- `public/` : `index.html`, `style.css`, les icônes ; `dict/` y est copié depuis descaps-words par le build ;
+- `scripts/` : `build.mjs` (dist/ pour le déploiement), `build-ui.mjs` (le paquet de la page, et les dictionnaires), `pwa.mjs` (l'app installable) ;
 - `test/` : les tests.
 
 Le code, les commentaires et les noms sont en anglais ; seul LISEZMOI.md est en français.
@@ -41,7 +41,7 @@ npm run typecheck
 npm test
 ```
 
-Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque dictionnaire par rapport à `meta.json`, et l'app installable.
+Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples, sa partie de départ), et l'app installable.
 
 ## Déployer
 
@@ -53,24 +53,11 @@ Construit `dist/` (la page avec ses fichiers nommés par leur contenu, les manif
 
 ## Dictionnaires
 
-Chaque langue et chaque longueur a deux fichiers dans `public/dict/` : `<langue>-<L>.txt`, tous les mots à la suite, du plus courant au plus rare, et `<langue>-<L>.f.txt`, un caractère par mot dont le code moins 48 donne ses indicateurs : 1 féminin, 2 pluriel, 4 verbe conjugué, 8 nom propre. `meta.json` dit ce que chaque langue a : ses lettres, son clavier, les indicateurs qu'elle connaît, des exemples, ses sources, la partie montrée au départ et, par longueur, le nombre de mots et le nombre de mots courants.
+Les mots viennent de [descaps-words](https://github.com/jocgir/descaps-words), les listes que Pigment partage avec [Ensemble](https://github.com/jocgir/ensemble), le jeu de mots de descaps.ca : une seule source, si bien qu'un mot qu'Ensemble accepte est un mot que Pigment connaît. `package.json` épingle une version taguée ; le build copie ses listes dans `public/dict/`, et son `meta.json` (lettres, indicateurs, nombres de mots) est dans app.js. Ce qui est propre à Pigment est dans `shared/langs.ts` : le clavier de chaque langue, les exemples des sortes de mots qu'on peut exclure, et la partie montrée au départ.
 
-- **Français** : Lexique 3.83 (CC BY-SA 4.0) et la liste du Projet Gutenberg ; **anglais** : ENABLE (domaine public) et les fréquences d'OpenSubtitles. Leurs noms propres viennent des dictionnaires de LibreOffice (`scripts/dict/proper-nouns.mjs`).
-- **Espagnol, portugais, allemand, italien** : les fréquences OpenSubtitles 2018 de [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), vérifiées avec les [dictionnaires Hunspell de LibreOffice](https://github.com/LibreOffice/dictionaries). `scripts/dict/build.mjs` explique comment les mots et les indicateurs sont choisis ; pour les reconstruire :
-
-```bash
-brew install hunspell
-# sources/ (ignoré par git) : les listes de fréquences et les dictionnaires Hunspell, comme le dit l'entête de build.mjs
-node scripts/dict/build.mjs es pt it de   # l'allemand en dernier : il emprunte les noms propres des autres
-```
-
-Les indicateurs valent ce que valent leurs sources : le portugais et l'italien n'ont pas l'option « verbes conjugués », leurs dictionnaires Hunspell ne distinguant pas un nom d'une forme de verbe ; les noms propres allemands sont ceux que les autres langues connaissent.
-
-### Partagés avec Ensemble
-
-[Ensemble](https://github.com/jocgir/ensemble), le jeu de mots de descaps.ca, prend ses mots dans ces dictionnaires : ses essais acceptés sont les listes de Pigment, et ses solutions les mots courants sans indicateur. Pigment en est la source : on change un dictionnaire ici, puis Ensemble reconstruit ses listes à partir de lui, si bien qu'un mot qu'Ensemble accepte est un mot que Pigment connaît.
+Pour changer les mots, changez-les dans descaps-words, taguez une version, puis faites-y passer Pigment (`npm install github:jocgir/descaps-words#vX.Y.Z`) ; les tests disent si les exemples tiennent toujours.
 
 ## Ajouter une langue
 
 - **Pour la page** : ajoutez son catalogue dans `locales/ui/` (les tests disent ce qui manque), une fois que descaps-common connaît la langue.
-- **Pour les mots** : construisez ses deux fichiers par longueur (une liste de fréquences et un dictionnaire Hunspell suffisent : ajoutez-la à `LANGS` dans `scripts/dict/build.mjs`), puis décrivez-la dans `meta.json`. Les tests vérifient les fichiers par rapport à elle.
+- **Pour les mots** : ajoutez-la à descaps-words, puis dites dans `shared/langs.ts` comment Pigment la joue. Les tests disent ce qui manque.

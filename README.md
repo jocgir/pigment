@@ -11,16 +11,16 @@ Copy your Wordle game tile by tile: Pigment lists the words still possible, most
 - **No account, nothing sent**: the game stays in the browser (localStorage). Pigment uses the code shared by the descaps.ca apps ([descaps-common](https://github.com/jocgir/descaps-common): languages, language menu, installable app) but is not one of the signed-in apps: no account, no database, not in their app switcher.
 - **Installable** on a phone or a computer, and usable offline once opened.
 
-Pigment is free software ([AGPL-3.0](LICENSE)). The word lists have their own licences: see [Dictionaries](#dictionaries).
+Pigment is free software ([AGPL-3.0](LICENSE)). The word lists come from [descaps-words](https://github.com/jocgir/descaps-words), with their own licences.
 
 ## Layout
 
 - `src/ui/`: the page, in TypeScript, bundled by esbuild into `public/app.js`:
   `main.ts` (entry point, every listener), `page.ts` (the frame, drawn again when the language changes), `board.ts` (the board and the keyboard), `results.ts` (the count, the suggestions, the list, the letter map), `state.ts` (the game, kept in this browser, and undo), `dictionaries.ts` (loading the words), `lang.ts` (the page's language), `worker.ts` (the worker that scores the guesses), `dom.ts`;
-- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, the list's filter), `entropy.ts` (scoring guesses);
+- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, the list's filter), `langs.ts` (how each language of words is played: its keyboard, examples, first game), `entropy.ts` (scoring guesses);
 - `locales/ui/<lang>.json`: every sentence of the page, in ICU MessageFormat; French is the source;
-- `public/`: `index.html`, `style.css`, the icons, and `dict/` (the dictionaries and `meta.json`);
-- `scripts/`: `build.mjs` (dist/ for deployment), `build-ui.mjs` (the bundle), `pwa.mjs` (the installable app), `dict/` (building the dictionaries);
+- `public/`: `index.html`, `style.css`, the icons; `dict/` is copied there from descaps-words by the build;
+- `scripts/`: `build.mjs` (dist/ for deployment), `build-ui.mjs` (the bundle, and the dictionaries), `pwa.mjs` (the installable app);
 - `test/`: the tests.
 
 Code, comments and names are in English; only LISEZMOI.md is in French.
@@ -41,7 +41,7 @@ npm run typecheck
 npm test
 ```
 
-They check the game's colours (doubled letters), the certain tiles, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, every dictionary against `meta.json`, and the installable app.
+They check the game's colours (doubled letters), the certain tiles, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples, its first game), and the installable app.
 
 ## Deploy
 
@@ -53,24 +53,11 @@ Builds `dist/` (the page with hashed file names, the manifests, the service work
 
 ## Dictionaries
 
-Each language and length has two files in `public/dict/`: `<lang>-<L>.txt`, every word concatenated, most common first, and `<lang>-<L>.f.txt`, one character per word whose code minus 48 is its flags: 1 feminine, 2 plural, 4 conjugated verb, 8 proper noun. `meta.json` says what each language has: its letters, its keyboard, the flags it knows, examples of them, its sources, the first game shown, and, per length, how many words and how many are common.
+The words come from [descaps-words](https://github.com/jocgir/descaps-words), the lists Pigment shares with [Ensemble](https://github.com/jocgir/ensemble), the word game of descaps.ca: one source, so that a word Ensemble takes is a word Pigment knows. `package.json` pins a tagged version; the build copies its lists into `public/dict/`, and its `meta.json` (letters, flags, counts) is in app.js. What is Pigment's own is in `shared/langs.ts`: each language's keyboard, the examples of the kinds of words that can be left out, and the first game shown.
 
-- **French**: Lexique 3.83 (CC BY-SA 4.0) and Project Gutenberg's list; **English**: ENABLE (public domain) and OpenSubtitles frequencies. Their proper nouns come from LibreOffice's dictionaries (`scripts/dict/proper-nouns.mjs`).
-- **Spanish, Portuguese, German, Italian**: the OpenSubtitles 2018 frequencies of [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), checked against [LibreOffice's Hunspell dictionaries](https://github.com/LibreOffice/dictionaries). `scripts/dict/build.mjs` explains how words and flags are chosen; to build them again:
-
-```bash
-brew install hunspell
-# sources/ (git-ignored): the frequency lists and the Hunspell dictionaries, as build.mjs's header says
-node scripts/dict/build.mjs es pt it de   # German last: it borrows the others' proper nouns
-```
-
-The flags are as good as their sources: Portuguese and Italian have no « conjugated verb » option, as their Hunspell dictionaries cannot tell a noun from a verb form; German proper nouns are those the other languages know.
-
-### Shared with Ensemble
-
-[Ensemble](https://github.com/jocgir/ensemble), the word game of descaps.ca, takes its words from these dictionaries: its accepted guesses are Pigment's lists, and its answers the common words with no flag. Pigment is their source: a dictionary is changed here, then Ensemble builds its lists again from it, so a word Ensemble takes is a word Pigment knows.
+To change the words, change them in descaps-words, tag a version, then move Pigment to it (`npm install github:jocgir/descaps-words#vX.Y.Z`); the tests say whether the examples still hold.
 
 ## Adding a language
 
 - **For the page**: add its catalog to `locales/ui/` (the tests say what is missing) once descaps-common knows the language.
-- **For the words**: build its two files per length (a frequency list and a Hunspell dictionary are enough: add it to `LANGS` in `scripts/dict/build.mjs`), then describe it in `meta.json`. The tests check the files against it.
+- **For the words**: add it to descaps-words, then say in `shared/langs.ts` how Pigment plays it. The tests say what is missing.
