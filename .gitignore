@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+dist/
+.DS_Store
+public/app.js
+public/chunks/
+# The sources the dictionaries are built from (scripts/dict/): downloaded, never in git
+sources/
+# Local tools (preview in the Claude app)
+.claude/

@@ -1,0 +1,113 @@
+// The dictionaries (public/dict/, built by scripts/dict/) and what is done with their words, apart from the page.
+// A dictionary is two files per language and length: <lang>-<L>.txt, every word concatenated (no separator: each is
+// L letters), most common first; and <lang>-<L>.f.txt, one character per word whose code minus 48 is its flags
+// (feminine, plural, conjugated verb, proper noun). meta.json says what each language has.
+import { feedback } from './feedback.ts';
+
+/** What a word may be, for the games that refuse it as an answer. */
+export const FLAGS = { feminine: 1, plural: 2, conjugated: 4, proper: 8 } as const;
+export type Flag = keyof typeof FLAGS;
+
+/** A language of words (meta.json). */
+export interface WordLang {
+  /** The game's letters: the words use only these (accents folded, Ñ kept in Spanish). */
+  letters: string;
+  /** The keyboard shown first for this language. */
+  layout: Layout;
+  /** The flags its dictionary has, in the order the options are shown. */
+  flags: Flag[];
+  /** Examples of each flag, in this language: « PORTS, MERES ». */
+  examples: Partial<Record<Flag, string>>;
+  /** Where its words and frequencies come from (shown in the footer). */
+  sources: string;
+  /** The example game a first visit shows: a guess and the answer it was played against. */
+  sample: [guess: string, answer: string];
+  /** Per word length: how many words, and how many of them are common (the rest are rare). */
+  lengths: Record<string, { words: number; common: number }>;
+}
+export type WordLangs = Record<string, WordLang>;
+
+/** The keyboards. < is Backspace and > Enter. */
+export const LAYOUTS = {
+  qwerty: ['QWERTYUIOP', 'ASDFGHJKL', '<ZXCVBNM>'],
+  azerty: ['AZERTYUIOP', 'QSDFGHJKLM', '<WXCVBN>'],
+  qwertz: ['QWERTZUIOP', 'ASDFGHJKL', '<YXCVBNM>'],
+  // Spanish: QWERTY with Ñ after L.
+  qwertyEs: ['QWERTYUIOP', 'ASDFGHJKLÑ', '<ZXCVBNM>']
+} as const;
+export type Layout = keyof typeof LAYOUTS;
+
+/** A dictionary loaded in memory. */
+export interface Dictionary {
+  words: string[];
+  /** How likely each word is to be the answer: high for common words, fading through the rare ones. */
+  weights: number[];
+  flags: Uint8Array;
+  set: Set<string>;
+  /** The first `common` words are common; the others are rare. */
+  common: number;
+}
+
+/** Reads a dictionary's two files. Throws when the words file is not what it should be. */
+export function parseDictionary(text: string, flagsText: string, length: number, common: number, letters: string): Dictionary {
+  const t = text.trim(), fl = flagsText.trim();
+  const ok = new RegExp(`^[${letters}]+$`);
+  if (!t || t.length % length || !ok.test(t)) throw new Error('dictionary');
+  const n = t.length / length, words = new Array<string>(n);
+  for (let i = 0; i < n; i++) words[i] = t.slice(i * length, i * length + length);
+  const s = 0.12 * common + 20;
+  const weights = words.map((_, r) => Math.max(0.02, 1 / (1 + Math.exp((r - common) / s))) * (0.4 + 0.6 * Math.exp(-r / (0.35 * common))));
+  const flags = new Uint8Array(n);
+  if (fl.length === n) for (let i = 0; i < n; i++) flags[i] = fl.charCodeAt(i) - 48;
+  return { words, weights, flags, set: new Set(words), common };
+}
+
+/** The flags to leave out, from the options the language has. */
+export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boolean>>): number {
+  return lang.flags.reduce((m, f) => (excluded[f] ? m | FLAGS[f] : m), 0);
+}
+
+/** A row of the board: the word played, its colours, and which tiles are still to check (« 1 »), if any. */
+export interface Row {
+  w: string;
+  p: string;
+  u?: string;
+}
+
+/** The indexes of the words that fit every row and none of the excluded flags. */
+export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < d.words.length; i++) {
+    if (d.flags[i] & exclude) continue;
+    const w = d.words[i];
+    if (rows.every(r => feedback(r.w, w) === r.p)) out.push(i);
+  }
+  return out;
+}
+
+/**
+ * The list's filter, as typed: letters the word contains (« RE »), a pattern with ? . _ or * for any letter
+ * (« ?A??E »), and -LETTERS for letters it must not have (« -RS »). Returns a test for a word.
+ */
+export function listFilter(query: string, letters: string): (word: string) => boolean {
+  let q = query.trim().toUpperCase().normalize('NFC');
+  let without = '';
+  const m = q.match(new RegExp(`-([${letters}]+)`));
+  if (m) { without = m[1]; q = q.replace(m[0], '').trim(); }
+  const keep = new RegExp(`[^${letters}?._*]`, 'g');
+  const pattern = /[?._*]/.test(q) ? new RegExp('^' + q.replace(keep, '').replace(/[?_*]/g, '.') + '$') : null;
+  return w => {
+    if (without && [...without].some(c => w.includes(c))) return false;
+    if (pattern) return pattern.test(w);
+    return !q || w.includes(q);
+  };
+}
+
+/** A letter typed or read, in the game's letters: accents folded (É → E), Ñ kept where the game has it. */
+export function gameLetter(key: string, letters: string): string | null {
+  const up = key.toUpperCase();
+  if (up.length !== 1) return null;
+  if (letters.includes(up)) return up;
+  const folded = up.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return folded.length === 1 && letters.includes(folded) ? folded : null;
+}

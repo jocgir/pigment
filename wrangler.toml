@@ -1,0 +1,4 @@
+# Pigment is static: no database, no secret. Cloudflare Pages project « pigment ».
+name = "pigment"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist"

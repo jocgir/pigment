@@ -1,0 +1,161 @@
+// Entry point: draws the page in its language, then follows the game: typing, colouring tiles, options.
+// Every listener is on the document, so drawing the page again (another language) keeps them.
+import { bindLangPickers } from 'descaps-common/ui';
+import { startPwa } from 'descaps-common/ui/pwa';
+import { certainTiles } from '../../shared/feedback.ts';
+import { gameLetter, type Flag, type Layout } from '../../shared/words.ts';
+import { WORD_LANGS } from './dictionaries.ts';
+import { $, say } from './dom.ts';
+import { lang, onLang, setLang, tx, useLang } from './lang.ts';
+import { frame } from './page.ts';
+import { colourOfKey, pos, renderBoard, setPos, tileKeys } from './board.ts';
+import { candidateWords, current, render, renderList, showMore, suggest, update } from './results.ts';
+import { load, remember, save, undo, type State } from './state.ts';
+
+let s: State = load(lang());
+
+const app = $('app');
+const describe = (): void => {
+  document.querySelector('meta[name="description"]')?.setAttribute('content', tx('layout.description'));
+  document.title = `Pigment · ${tx('layout.tagline')}`;
+};
+/** Draws the whole page (first visit, another language), then what the game shows. */
+function draw(): void {
+  const q = ($('q') as HTMLInputElement | null)?.value ?? '';
+  app.innerHTML = frame(s);
+  ($('q') as HTMLInputElement).value = q;
+  describe();
+  renderBoard(s);
+  render(s);
+}
+/** After a change to the game: saved, the board drawn, the results worked out again. */
+const changed = (): Promise<void> => { save(s); renderBoard(s); return update(s); };
+
+// Adding a word: the tiles that every possible word colours the same way are filled in; the others are left to check.
+function commit(word: string): void {
+  const d = current();
+  remember(s);
+  const sure = d && d.words[0]?.length === s.len ? certainTiles(word, candidateWords()) : { pattern: '0'.repeat(s.len), unsure: '1'.repeat(s.len) };
+  s.rows.push({ w: word, p: sure.pattern, u: sure.unsure });
+  s.cur = ''; setPos(null);
+  const n = [...sure.unsure].filter(c => c === '0').length, k = tileKeys();
+  say(d && !d.set.has(word) ? tx('msg.notInDictionary', { word })
+    : n === s.len ? tx('msg.allCertain')
+    : n ? tx('msg.someCertain', { n })
+    : tx('msg.howToColour', k));
+  changed();
+}
+
+function key(k: string): void {
+  const L = s.len, c = s.cur;
+  if (k === 'Enter') {
+    if (c.length !== L) { say(tx('msg.needLetters', { n: L })); return; }
+    commit(c); return;
+  }
+  if (k === 'Backspace') { s.cur = pos != null ? c.slice(0, pos) + c.slice(pos + 1) : c.slice(0, -1); renderBoard(s); return; }
+  if (k === 'ArrowLeft') { setPos(Math.max(0, (pos ?? c.length) - 1)); renderBoard(s); return; }
+  if (k === 'ArrowRight') { setPos(pos == null || pos + 1 >= c.length ? null : pos + 1); renderBoard(s); return; }
+  const letter = gameLetter(k, WORD_LANGS[s.words].letters);
+  if (!letter) return;
+  if (pos != null) { s.cur = c.slice(0, pos) + letter + c.slice(pos + 1); setPos(pos + 1 >= s.cur.length ? null : pos + 1); }
+  else if (c.length < L) s.cur += letter;
+  renderBoard(s); say('');
+}
+
+/** Sets a tile's colour; `next` moves to the following tile, `keyboard` keeps the focus on the board. */
+function setTile(ri: number, i: number, v: number, next = false, keyboard = false): void {
+  const r = s.rows[ri];
+  if (!r || (+r.p[i] === v && !next)) return;
+  remember(s);
+  r.p = r.p.slice(0, i) + v + r.p.slice(i + 1);
+  if (r.u) r.u = r.u.slice(0, i) + '0' + r.u.slice(i + 1);
+  const fi = next && i < r.w.length - 1 ? i + 1 : i;
+  changed().then(() => {
+    const n = document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${fi}"]`);
+    if (n && keyboard) n.focus();
+    document.querySelector(`.tile[data-r="${ri}"][data-i="${i}"]`)?.classList.add('pop');
+  });
+}
+
+document.addEventListener('keydown', e => {
+  const t = e.target as Element;
+  if (t.closest?.('input,select,textarea,[data-lang-picker]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tile = t.closest?.<HTMLElement>('.tile[data-r]');
+  if (tile) {
+    const ri = +tile.dataset.r!, ti = +tile.dataset.i!;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTile(ri, ti, (+s.rows[ri].p[ti] + 1) % 3, false, true); return; }
+    const colour = colourOfKey(e.key);
+    if (colour != null) { e.preventDefault(); setTile(ri, ti, colour, true, true); return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${ti + (e.key === 'ArrowRight' ? 1 : -1)}"]`)?.focus();
+      return;
+    }
+  }
+  if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); key(e.key); return; }
+  if (e.key.length === 1) key(e.key);
+});
+
+document.addEventListener('click', e => {
+  const t = e.target as Element, me = e as MouseEvent;
+  const k = t.closest<HTMLElement>('#kb button');
+  if (k) { key(k.dataset.k!); return; }
+  const lay = t.closest<HTMLElement>('#lay button');
+  if (lay) { s.layout = lay.dataset.layout as Layout; save(s); renderBoard(s); return; }
+  const del = t.closest<HTMLElement>('[data-del]');
+  if (del) { remember(s); s.rows.splice(+del.dataset.del!, 1); changed(); return; }
+  const typed = t.closest<HTMLElement>('.tile[data-c]');
+  if (typed) { const i = +typed.dataset.c!; setPos(i < s.cur.length ? i : null); renderBoard(s); if (pos != null) say(tx('msg.replace')); return; }
+  const tile = t.closest<HTMLElement>('.tile[data-r]');
+  if (tile) {
+    const ri = +tile.dataset.r!, i = +tile.dataset.i!, cur = +s.rows[ri].p[i];
+    if (me.detail === 0) { setTile(ri, i, (cur + 1) % 3, false, true); return; }
+    const b = tile.getBoundingClientRect(), want = me.clientX < b.left + b.width / 2 ? 2 : 1;
+    setTile(ri, i, cur === want ? 0 : want);
+    return;
+  }
+  const pick = t.closest<HTMLElement>('#sug button[data-w], #list button[data-w]');
+  if (pick && pick.dataset.w!.length === s.len) { commit(pick.dataset.w!); $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (t.closest('#more')) { showMore(s); return; }
+  if (t.closest('#undo')) {
+    const before = undo();
+    if (!before) { say(tx('msg.nothingToUndo')); return; }
+    const relang = before.words !== s.words;
+    s = before; setPos(null);
+    if (relang) draw();
+    changed(); return;
+  }
+  if (t.closest('#reset')) { remember(s); s.rows = []; s.cur = ''; setPos(null); say(tx('msg.newGame')); changed(); }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.exclude) { s.exclude[t.dataset.exclude as Flag] = t.checked; changed(); return; }
+  switch (t.id) {
+    case 'hard': s.hard = t.checked; save(s); suggest(s); break;
+    case 'rare': s.rare = t.checked; save(s); renderList(s); break;
+    case 'len': remember(s); s.len = +t.value; s.rows = []; s.cur = ''; setPos(null); say(''); changed(); break;
+    case 'words': {
+      remember(s);
+      s.words = t.value;
+      // The same length when the language has it, else its first; the rows played are another game.
+      if (!WORD_LANGS[s.words].lengths[s.len]) s.len = +Object.keys(WORD_LANGS[s.words].lengths)[0];
+      s.rows = []; s.cur = ''; setPos(null);
+      draw(); say(''); changed();
+      break;
+    }
+  }
+});
+document.addEventListener('input', e => { if ((e.target as Element).id === 'q') renderList(s); });
+
+let rt: ReturnType<typeof setTimeout> | undefined;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renderBoard(s), 100); });
+
+// The language menu: the page is drawn again in the chosen language; the game stays as it is.
+bindLangPickers(async l => { await setLang(l); draw(); });
+await useLang(lang());
+draw();
+update(s);
+// Installable: the service worker (dist/sw.js), the « new version » bar, the manifest in the page's language.
+const pwa = startPwa({ lang: lang(), name: 'Pigment', classes: { button: 'btn sm', secondary: 'btn ghost sm' } });
+onLang(l => pwa.setLang(l));

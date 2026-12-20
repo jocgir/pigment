@@ -1,0 +1,24 @@
+{
+  "name": "pigment",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:ui && wrangler pages dev public --port 8794",
+    "test": "node --test test/*.test.ts test/*.test.mjs",
+    "typecheck": "tsc -p . && tsc -p test",
+    "build": "node scripts/build.mjs",
+    "build:ui": "node scripts/build-ui.mjs",
+    "deploy": "npm run build && wrangler pages deploy dist --branch main --commit-dirty=true"
+  },
+  "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "descaps-common": "github:jocgir/descaps-common#v1.8.0"
+  }
+}

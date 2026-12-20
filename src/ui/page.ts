@@ -1,0 +1,106 @@
+// The page's frame, drawn in the page's language: the top bar, the board, the suggestions, the list, the letter map,
+// the explanations and the footer. Drawn again when the language changes; the parts that follow the game are filled
+// by board.ts and results.ts.
+import { LANG_NAMES, formatList, type Lang } from 'descaps-common/i18n';
+import { langPicker } from 'descaps-common/ui';
+import type { Flag } from '../../shared/words.ts';
+import { WORD_LANGS } from './dictionaries.ts';
+import { esc } from './dom.ts';
+import { h, lang, tx } from './lang.ts';
+import { tileKeys } from './board.ts';
+import type { State } from './state.ts';
+
+/** The logo: three tiles, grey, yellow and green. Also the favicon and the home-screen icon (scripts/pwa.mjs). */
+export const LOGO = '<rect x="10" y="22" width="14" height="20" rx="3" fill="#9aa0a6"/><rect x="25" y="22" width="14" height="20" rx="3" fill="#e2b93b"/><rect x="40" y="22" width="14" height="20" rx="3" fill="#6aaa64"/>';
+
+/** A language of words, named in itself. */
+export const wordLangName = (l: string): string => LANG_NAMES[l as Lang] ?? l.toUpperCase();
+
+const OPTION_KEYS = { feminine: 'options.feminine', plural: 'options.plural', conjugated: 'options.conjugated', proper: 'options.proper' } as const;
+
+/** The options to leave out kinds of words: only those the language's dictionary knows. */
+export function exclusions(s: State): string {
+  const wl = WORD_LANGS[s.words];
+  return wl.flags.map((f: Flag) => `<label class="opt"><input type="checkbox" data-exclude="${f}"${s.exclude[f] ? ' checked' : ''}> ${h(OPTION_KEYS[f], { examples: wl.examples[f] ?? '' })}</label>`).join('');
+}
+
+export function frame(s: State): string {
+  const langs = Object.keys(WORD_LANGS);
+  const lengths = Object.keys(WORD_LANGS[s.words].lengths).map(Number);
+  const keys = tileKeys();
+  const sources = langs.map(l => tx('footer.source', { language: wordLangName(l), sources: WORD_LANGS[l].sources })).join(' · ');
+  return `
+<header class="band">
+  <div class="wrap">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff" opacity=".14"/>${LOGO}</svg><div><h1>Pigment</h1><p>${h('layout.tagline')}</p></div></div>
+    <div class="ctl">
+      <select id="words" aria-label="${h('controls.words')}">${langs.map(l => `<option value="${l}"${l === s.words ? ' selected' : ''}>${esc(wordLangName(l))}</option>`).join('')}</select>
+      <select id="len" aria-label="${h('controls.length')}">${lengths.map(n => `<option value="${n}"${n === s.len ? ' selected' : ''}>${h('controls.lengthOption', { n })}</option>`).join('')}</select>
+      <button class="btn" id="undo">${h('controls.undo')}</button>
+      <button class="btn" id="reset">${h('controls.reset')}</button>
+      ${langPicker(lang(), { label: tx('layout.language'), className: 'lang' })}
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <div class="play">
+      <p class="hint">${h('play.hint')}</p>
+      <div id="board" aria-live="polite"></div>
+      <p class="msg" id="msg"></p>
+      <div id="kb" aria-label="${h('play.keyboard')}"></div>
+      <div id="lay" role="group" aria-label="${h('play.layout')}"></div>
+    </div>
+
+    <aside class="panel">
+      <h2>${h('panel.title')}</h2>
+      <div class="big"><b id="count">…</b><span id="countlbl"></span></div>
+      <label class="opt"><input type="checkbox" id="hard"${s.hard ? ' checked' : ''}> ${h('options.hard')}</label>
+      <div class="excl" id="excl">${exclusions(s)}</div>
+      <div class="prog" id="prog"><i></i></div>
+      <ol id="sug"></ol>
+      <p class="legend">${h('panel.legend')}</p>
+    </aside>
+  </div>
+</main>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <div><h2>${h('list.title')}</h2><p id="listinfo"></p></div>
+      <div class="ctl">
+        <input type="search" id="q" placeholder="${h('list.filter')}" aria-label="${h('list.filterLabel')}">
+        <label class="opt flat"><input type="checkbox" id="rare"${s.rare ? ' checked' : ''}> ${h('list.rare')}</label>
+      </div>
+    </div>
+    <div id="list"></div>
+    <button class="btn" id="more" hidden></button>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>${h('heat.title')}</h2>
+      <p class="hint left">${h('heat.hint')}</p>
+      <div class="scroll"><table id="heat"></table></div>
+    </div>
+    <div class="how">
+      <h2>${h('how.title')}</h2>
+      <ol>
+        <li>${h('how.copy', keys)}</li>
+        <li>${h('how.frequency')}</li>
+        <li>${h('how.entropy')}</li>
+        <li>${h('how.languages', { languages: formatList(lang(), langs.map(wordLangName)) })}</li>
+        <li>${h('how.exclude')}</li>
+        <li>${h('how.proper')}</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">${h('footer.sources', { sources })} ${h('footer.sample')} ${h('footer.code')}</div>
+</footer>`;
+}

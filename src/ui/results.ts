@@ -1,0 +1,153 @@
+// What the game leaves possible: the count, the best next words (scored in a worker), the list of possible words and
+// the map of letters by position. update() works it out again after a change; render() draws it again in another
+// language without working anything out.
+import { candidates, excludedFlags, listFilter, type Dictionary } from '../../shared/words.ts';
+import type { Scored } from '../../shared/entropy.ts';
+import { WORD_LANGS, dictionary } from './dictionaries.ts';
+import { $, esc, num, pct } from './dom.ts';
+import { h, tx } from './lang.ts';
+import type { State } from './state.ts';
+
+/** The worker's code (src/ui/worker.ts), bundled as a string by scripts/build-ui.mjs. */
+declare const WORKER_SOURCE: string;
+let workerUrl: string | null = null;
+
+/** A suggestion: the word, its bits, the candidates expected to be left, whether it may be the answer, and how likely. */
+interface Suggestion { w: string; bits: number; left: number; possible: boolean; chance: number }
+
+let dict: Dictionary | null = null;
+/** The dictionary of the current language and length, once loaded. */
+export const current = (): Dictionary | null => dict;
+let loadedKey = '';
+/** The indexes of the possible words, most common first. */
+export let cands: number[] = [];
+let suggestions: Suggestion[] | null = null;
+let worker: Worker | null = null;
+let shown = 200;
+let failed = false;
+
+const wordsOf = (idx: readonly number[]): string[] => idx.map(i => dict!.words[i]);
+/** The possible words, for the tiles that are certain when a word is added. */
+export const candidateWords = (): string[] => (dict ? wordsOf(cands) : []);
+
+/** Works out everything again from the state (after a move, an option, another language or length). */
+export async function update(s: State): Promise<void> {
+  stopWorker();
+  const key = `${s.words}-${s.len}`;
+  if (loadedKey !== key) {
+    dict = null; cands = []; suggestions = null; failed = false;
+    $('count').textContent = '…';
+    $('countlbl').textContent = '';
+    $('sug').innerHTML = `<li class="hint left">${h('panel.loading')}</li>`;
+    $('list').innerHTML = ''; $('heat').innerHTML = ''; $('more').hidden = true; bar(0);
+  }
+  let d: Dictionary;
+  try { d = await dictionary(s.words, s.len); } catch {
+    if (`${s.words}-${s.len}` !== key) return;
+    failed = true; loadedKey = '';
+    renderCount();
+    $('sug').innerHTML = `<li class="hint left">${h('panel.loadFailed')}</li>`;
+    return;
+  }
+  if (`${s.words}-${s.len}` !== key) return;
+  dict = d; loadedKey = key; failed = false;
+  cands = candidates(d, s.rows, excludedFlags(WORD_LANGS[s.words], s.exclude));
+  shown = 200;
+  suggestions = null;
+  render(s);
+  suggest(s);
+}
+
+/** Draws the results again as they are (after the page's language changed, or the list's filter). */
+export function render(s: State): void {
+  renderCount();
+  if (!dict) { if (!failed) $('sug').innerHTML = `<li class="hint left">${h('panel.loading')}</li>`; return; }
+  renderList(s);
+  renderHeat(s);
+  if (suggestions) renderSuggestions();
+  else if (worker) $('sug').innerHTML = `<li class="hint left">${h('panel.computing')}</li>`;
+}
+
+function renderCount(): void {
+  if (!dict) { $('count').textContent = failed ? '—' : '…'; $('countlbl').textContent = ''; return; }
+  $('count').textContent = num(cands.length);
+  $('countlbl').textContent = tx('panel.count', { n: cands.length });
+}
+
+const bar = (share: number): void => { ($('prog').firstElementChild as HTMLElement).style.width = `${share * 100}%`; };
+
+export function renderList(s: State): void {
+  if (!dict) return;
+  const d = dict, keep = listFilter(($('q') as HTMLInputElement).value, WORD_LANGS[s.words].letters);
+  const f = cands.filter(i => (s.rare || i < d.common) && keep(d.words[i]));
+  const total = cands.reduce((t, i) => t + d.weights[i], 0) || 1;
+  $('listinfo').textContent = f.length === cands.length ? tx('list.sorted') : tx('list.filtered', { shown: num(f.length), total: num(cands.length) });
+  $('list').innerHTML = f.slice(0, shown).map(i => {
+    const p = d.weights[i] / total;
+    return `<button class="${i >= d.common ? 'r' : ''}" data-w="${esc(d.words[i])}">${esc(d.words[i])}${p >= 0.005 ? `<small>${pct(p, p < 0.1 ? 1 : 0)}</small>` : ''}</button>`;
+  }).join('') || `<p class="hint left">${h('list.none')}</p>`;
+  $('more').hidden = f.length <= shown;
+  $('more').textContent = tx('list.more', { n: f.length - shown });
+}
+export const showMore = (s: State): void => { shown += 400; renderList(s); };
+
+function renderHeat(s: State): void {
+  const d = dict!, L = s.len, m: Record<string, number[]> = {};
+  const total = cands.reduce((t, i) => t + d.weights[i], 0) || 1;
+  for (const i of cands) { const w = d.words[i]; for (let k = 0; k < L; k++) (m[w[k]] ??= new Array(L).fill(0))[k] += d.weights[i]; }
+  const letters = Object.keys(m).map(c => [c, m[c].reduce((a, b) => a + b, 0)] as const).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  $('heat').innerHTML = `<tr><th></th>${Array.from({ length: L }, (_, i) => `<th>${num(i + 1)}</th>`).join('')}</tr>`
+    + letters.map(([c]) => `<tr><td class="l">${esc(c)}</td>${m[c].map(v => {
+      const p = v / total;
+      return `<td style="background:color-mix(in srgb,var(--g) ${Math.round(p * 100)}%,var(--soft));color:${p > 0.55 ? '#fff' : 'var(--ink)'}">${p >= 0.005 ? num(Math.round(p * 100)) : ''}</td>`;
+    }).join('')}</tr>`).join('');
+}
+
+function stopWorker(): void { worker?.terminate(); worker = null; }
+
+/** Scores the next guesses in the worker, then shows the ten best. */
+export function suggest(s: State): void {
+  stopWorker();
+  const d = dict;
+  if (!d) return;
+  if (cands.length === 0) { $('sug').innerHTML = ''; bar(0); suggestions = []; return; }
+  if (cands.length <= 2) {
+    const total = cands.reduce((t, i) => t + d.weights[i], 0);
+    suggestions = cands.map(i => ({ w: d.words[i], bits: 0, left: 1, possible: true, chance: d.weights[i] / total }));
+    renderSuggestions(); bar(1); return;
+  }
+  // Scored against the most common candidates (the list is sorted by frequency), with guesses from them and from the
+  // common words (none of the kinds left out: a game would not take them as a guess); in hard mode, only possible words.
+  const ev = cands.slice(0, 2500), possible = new Set(cands);
+  let pool: number[];
+  if (s.hard) pool = cands.slice(0, 2500);
+  else {
+    const p = new Set(cands.slice(0, 1200)), out = excludedFlags(WORD_LANGS[s.words], s.exclude);
+    for (let i = 0; i < d.common && p.size < 3200; i++) if (!(d.flags[i] & out)) p.add(i);
+    pool = [...p];
+  }
+  const totalW = cands.reduce((t, i) => t + d.weights[i], 0);
+  bar(0.02);
+  $('sug').innerHTML = `<li class="hint left">${h('panel.computing')}</li>`;
+  workerUrl ??= URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
+  const me = new Worker(workerUrl), key = loadedKey, n = cands.length;
+  worker = me;
+  me.onmessage = (e: MessageEvent<{ p?: number; done?: Scored[] }>) => {
+    if (me !== worker || loadedKey !== key) { me.terminate(); return; }
+    if (e.data.p != null) { bar(Math.max(0.02, e.data.p)); return; }
+    suggestions = e.data.done!.map(([g, bits, left]) => {
+      const i = pool[g], isPossible = possible.has(i), chance = isPossible ? d.weights[i] / totalW : 0;
+      return { w: d.words[i], bits, left, possible: isPossible, chance, score: bits + chance * Math.log2(n) };
+    }).sort((a, b) => b.score - a.score).slice(0, 10);
+    renderSuggestions(); bar(1); stopWorker();
+  };
+  me.postMessage({ length: s.len, letters: WORD_LANGS[s.words].letters, candidates: wordsOf(ev).join(''), weights: new Float64Array(ev.map(i => d.weights[i])), guesses: wordsOf(pool).join('') });
+}
+
+function renderSuggestions(): void {
+  const maxBits = Math.log2(cands.length) || 1;
+  $('sug').innerHTML = (suggestions ?? []).map((r, k) => {
+    const v = r.bits > 0 ? tx('panel.bits', { bits: num(r.bits, 2), left: num(r.left, r.left < 10 ? 1 : 0) }) : tx('panel.chance', { chance: pct(r.chance) });
+    return `<li><button data-w="${esc(r.w)}"><span class="n">${num(k + 1)}</span><span class="w">${esc(r.w)}${r.possible ? `<span class="c" title="${h('panel.possible')}"></span>` : ''}</span><span class="bar"><i style="width:${Math.min(100, (r.bits / maxBits) * 100)}%"></i></span><span class="v">${esc(v)}</span></button></li>`;
+  }).join('');
+}
