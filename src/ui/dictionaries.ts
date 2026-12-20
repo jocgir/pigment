@@ -1,9 +1,10 @@
-// The dictionaries: what each language has (public/dict/meta.json, in app.js), and the words, fetched once per
-// language and length.
-import meta from '../../public/dict/meta.json' with { type: 'json' };
-import { parseDictionary, type Dictionary, type WordLangs } from '../../shared/words.ts';
+// The dictionaries: what each language has (descaps-words' meta.json, in app.js, with shared/langs.ts), and the
+// words, fetched once per language and length from public/dict/ (copied from descaps-words by the build).
+import meta from 'descaps-words/meta.json' with { type: 'json' };
+import { wordLangs } from '../../shared/langs.ts';
+import { parseDictionary, type Dictionary, type WordLists } from '../../shared/words.ts';
 
-export const WORD_LANGS = meta as unknown as WordLangs;
+export const WORD_LANGS = wordLangs(meta as unknown as WordLists);
 
 const cache: Record<string, Promise<Dictionary>> = {};
 
