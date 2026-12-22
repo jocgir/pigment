@@ -6,6 +6,7 @@
   "controls.length": "字母数",
   "controls.lengthOption": "{n} 个字母",
   "controls.undo": "撤销",
+  "controls.clearColours": "清除颜色",
   "controls.reset": "全部清除",
   "play.hint": "输入一个单词并按回车确认；要修改某个字母，点击它后重新输入。然后点击格子的左半边标为绿色，右半边标为黄色；再次点击同一位置可恢复为灰色。",
   "play.keyboard": "键盘",
@@ -58,5 +59,6 @@
   "msg.needLetters": "需要 {n} 个字母。",
   "msg.replace": "输入替换的字母，或将其删除。",
   "msg.newGame": "新对局。输入你的第一个单词。",
+  "msg.coloursCleared": "颜色已清除，单词已保留。请输入下一个棋盘的颜色。",
   "msg.nothingToUndo": "没有可撤销的操作。"
 }

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { feedback, certainTiles } from '../shared/feedback.ts';
-import { candidates, excludedFlags, gameLetter, listFilter, parseDictionary, FLAGS, type WordLang } from '../shared/words.ts';
+import { candidates, clearColours, excludedFlags, gameLetter, listFilter, parseDictionary, FLAGS, type WordLang } from '../shared/words.ts';
 import { scoreGuesses } from '../shared/entropy.ts';
 
 test('colours: greens first, then yellows while the answer has letters left', () => {
@@ -19,6 +19,13 @@ test('certain tiles: the same colour against every candidate', () => {
   assert.deepEqual(certainTiles('CRANE', ['CRATE', 'CRAZE']), { pattern: '22202', unsure: '00000' });
   assert.deepEqual(certainTiles('CRANE', ['CRATE', 'TRACE']), { pattern: '02202', unsure: '10000' });
   assert.deepEqual(certainTiles('CRANE', []), { pattern: '00000', unsure: '11111' });
+});
+
+test('colours cleared: the words stay, every tile is grey and to check, the rows given are untouched', () => {
+  const rows = [{ w: 'RAIES', p: '00110' }, { w: 'NIÑO', p: '2212', u: '0010' }];
+  assert.deepEqual(clearColours(rows), [{ w: 'RAIES', p: '00000', u: '11111' }, { w: 'NIÑO', p: '0000', u: '1111' }]);
+  assert.deepEqual(rows, [{ w: 'RAIES', p: '00110' }, { w: 'NIÑO', p: '2212', u: '0010' }]);
+  assert.deepEqual(clearColours([]), []);
 });
 
 const LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';

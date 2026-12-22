@@ -5,6 +5,7 @@
 Recopiez votre partie de Wordle case par case : Pigment liste les mots encore possibles, du plus probable au moins probable, et propose le meilleur prochain mot par entropie. Des mots en **français, anglais, espagnol, portugais, allemand et italien**, de 4 à 11 lettres ; la page elle-même est dans les douze langues des apps de descaps.ca.
 
 - **Pas de champs à remplir** : tapez un mot, puis cliquez la moitié gauche d'une case pour le vert, la moitié droite pour le jaune. Les lettres doublées sont traitées exactement comme dans le jeu. Quand on ajoute un mot suggéré, les couleurs déjà certaines sont remplies.
+- **Plusieurs grilles à la fois** (Dordle, Quordle…) : « Effacer les couleurs » garde les essais et retire leurs couleurs, pour saisir celles de la grille suivante sur les mêmes mots.
 - **Classés par usage réel** : la solution probable vient en tête, avec sa chance estimée.
 - **Le prochain mot par entropie** : celui qui, en moyenne, élimine le plus de candidats (calculé dans un worker, hors du fil de la page).
 - **Des sortes de mots à exclure** pour les jeux qui n'en prennent pas comme solution : pluriels, verbes conjugués, féminins (français) et noms propres, autant que le dictionnaire de chaque langue les connaît.
@@ -41,7 +42,7 @@ npm run typecheck
 npm test
 ```
 
-Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples, sa partie de départ), et l'app installable.
+Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples, sa partie de départ), et l'app installable.
 
 ## Déployer
 

@@ -4,7 +4,7 @@ import { bindLangPickers } from 'descaps-common/ui';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
 import { certainTiles } from '../../shared/feedback.ts';
-import { gameLetter, type Flag, type Layout } from '../../shared/words.ts';
+import { clearColours, gameLetter, type Flag, type Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, say } from './dom.ts';
 import { lang, onLang, setLang, tx, useLang } from './lang.ts';
@@ -122,9 +122,13 @@ document.addEventListener('click', e => {
     const before = undo();
     if (!before) { say(tx('msg.nothingToUndo')); return; }
     const relang = before.words !== s.words;
-    s = before; setPos(null);
+    s = before; setPos(null); say('');
     if (relang) draw();
     changed(); return;
+  }
+  if (t.closest('#clear-colours')) {
+    if (!s.rows.length) return;
+    remember(s); s.rows = clearColours(s.rows); say(tx('msg.coloursCleared')); changed(); return;
   }
   if (t.closest('#reset')) { remember(s); s.rows = []; s.cur = ''; setPos(null); say(tx('msg.newGame')); changed(); }
 });

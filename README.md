@@ -5,6 +5,7 @@
 Copy your Wordle game tile by tile: Pigment lists the words still possible, most likely first, and suggests the best next word by entropy. Words in **French, English, Spanish, Portuguese, German and Italian**, 4 to 11 letters; the page itself is in the twelve languages of the descaps.ca apps.
 
 - **No fields to fill in**: type a word, then click the left half of a tile for green, the right half for yellow. Doubled letters are handled exactly as in the game. When a suggested word is added, the colours that are already certain are filled in.
+- **Several boards at once** (Dordle, Quordle…): « Clear colours » keeps the guesses and removes their colours, to enter those of the next board on the same words.
 - **Ranked by real usage**: the likely answer comes first, with its estimated chance.
 - **The next word by entropy**: the one that, on average, rules out the most candidates (computed in a worker, off the page's thread).
 - **Kinds of words left out** for games that refuse them as answers: plurals, conjugated verbs, feminines (French) and proper nouns, as far as each language's dictionary knows them.
@@ -41,7 +42,7 @@ npm run typecheck
 npm test
 ```
 
-They check the game's colours (doubled letters), the certain tiles, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples, its first game), and the installable app.
+They check the game's colours (doubled letters), the certain tiles, the colours cleared, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples, its first game), and the installable app.
 
 ## Deploy
 
