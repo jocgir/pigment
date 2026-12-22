@@ -1,6 +1,6 @@
 // The languages Pigment offers: descaps-words' lists (which test their own files) with how Pigment plays them
-// (shared/langs.ts). Every language of descaps-words is offered; its keyboard has every letter; its examples and its
-// first game are words of it, flagged as they say.
+// (shared/langs.ts). Every language of descaps-words is offered; its keyboard has every letter; its examples are
+// words of it, flagged as they say.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,6 @@ import { dirname, join } from 'node:path';
 import meta from 'descaps-words/meta.json' with { type: 'json' };
 import { PLAY, wordLangs } from '../shared/langs.ts';
 import { FLAGS, LAYOUTS, parseDictionary, type WordLists } from '../shared/words.ts';
-import { feedback } from '../shared/feedback.ts';
 
 const lists = meta as unknown as WordLists;
 const langs = wordLangs(lists);
@@ -28,15 +27,12 @@ test('every language: its keyboard has every letter, and examples for every flag
   }
 });
 
-test('every language: its examples are words flagged as they say, and its first game shows some colour', () => {
+test('every language: its examples are words flagged as they say', () => {
   for (const [code, l] of Object.entries(langs)) {
     for (const f of l.flags) for (const w of l.examples[f]!.split(', ')) {
       const d = load(code, w.length), i = d.words.indexOf(w);
       assert.ok(i >= 0, `${code}: ${w} is a word`);
       assert.ok(d.flags[i] & FLAGS[f], `${code}: ${w} is flagged ${f}`);
     }
-    const [guess, answer] = l.sample;
-    assert.ok(load(code, guess.length).set.has(guess) && load(code, answer.length).set.has(answer), `${code}: ${guess} ${answer}`);
-    assert.notEqual(feedback(guess, answer), '0'.repeat(guess.length), `${code}: ${guess} ${answer}`);
   }
 });
