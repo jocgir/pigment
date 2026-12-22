@@ -21,6 +21,6 @@ test('plurals and selects format in every language', () => {
   const { t } = createI18n<UiKey>(UI_CATALOGS);
   for (const l of LANGS) {
     for (const n of [0, 1, 2, 5, 21]) assert.ok(!t(l, 'panel.count', { n }).includes('{'), `${l} ${n}`);
-    for (const colour of ['green', 'yellow', 'either', 'grey']) assert.ok(t(l, 'tile.label', { letter: 'A', colour }).includes('A'), `${l} ${colour}`);
+    for (const colour of ['green', 'yellow', 'either', 'none', 'grey']) assert.ok(t(l, 'tile.label', { letter: 'A', colour }).includes('A'), `${l} ${colour}`);
   }
 });

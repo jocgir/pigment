@@ -33,11 +33,21 @@ main .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 .hint{color:var(--mut);font-size:14px;margin:0;text-align:center}
 .hint.left{text-align:left}
 #board{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
-.row{display:flex;gap:6px;align-items:center}
-.tiles{display:grid;gap:6px;grid-auto-flow:column}
+/* The tiles in the middle while there is room for the guess's buttons on their right; else more to the left. */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(calc(var(--buttons) + 6px),1fr);align-items:center;width:100%}
+.tiles{display:grid;gap:6px;grid-auto-flow:column;grid-column:2}
+.acts{display:flex;gap:6px;align-items:center;width:var(--buttons);margin-inline-start:6px}
+.acts .rm{margin-inline-start:auto}
+#board.under .row{grid-template-columns:auto;justify-content:center;row-gap:4px}
+#board.under .tiles{grid-column:1;gap:4px}
+#board.under .acts{width:auto;margin:0 0 6px}
+#board.under .acts button{height:40px}
+#board.under .acts .rm{width:40px}
 .tile{width:var(--ts);height:var(--ts);display:grid;place-items:center;font:800 calc(var(--ts)*.52)/1 Archivo,sans-serif;text-transform:uppercase;border:2px solid var(--line);color:var(--ink);background:var(--bg);user-select:none;border-radius:4px}
 .tile.s0,.tile.s1,.tile.s2{color:#fff;border-color:transparent;cursor:pointer}
 .tile.s0{background:var(--x)}.tile.s1{background:var(--y)}.tile.s2{background:var(--g)}
+/* Not entered yet: hollow, unlike a grey tile, and dashed, unlike the word being typed. */
+.tile.n{background:var(--bg);color:var(--ink);border:2px dashed var(--mut)}
 .tile.on{border-color:var(--mut)}
 .tile[data-r]{position:relative;isolation:isolate;overflow:hidden}
 .tile[data-r]::before,.tile[data-r]::after{content:"";position:absolute;bottom:0;width:50%;height:3px;z-index:-1;box-shadow:0 -1px rgba(255,255,255,.55)}
@@ -52,7 +62,11 @@ main .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 @media(prefers-reduced-motion:no-preference){.tile.s0,.tile.s1,.tile.s2{transition:background .15s}.tile[data-r]::before,.tile[data-r]::after{transition:height .12s,opacity .12s}.tile.pop{animation:pop .12s}@keyframes pop{50%{transform:scale(1.08)}}}
 .rm{width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}
 .rm:hover{background:var(--soft);color:var(--ink)}
-.rm.ph{visibility:hidden}
+.rest{width:40px;height:clamp(36px,var(--ts),44px);border:1px solid var(--mut);background:none;color:var(--ink);font:700 18px/1 Inter,sans-serif;cursor:pointer;border-radius:8px;padding:0}
+.rest:hover{background:var(--x);color:#fff}
+.rest span{display:none}
+#board.under .rest{width:auto;padding:0 12px;font-size:14px}
+#board.under .rest span{display:inline}
 #kb{display:flex;flex-direction:column;gap:6px;width:100%;max-width:520px}
 #kb div{display:flex;gap:5px;justify-content:center}
 #kb button{flex:1 1 0;max-width:46px;min-height:52px;border:0;border-radius:6px;background:var(--key);color:var(--keyink);font:700 16px Inter,sans-serif;cursor:pointer;padding:0}

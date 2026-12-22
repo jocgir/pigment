@@ -75,6 +75,8 @@ export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boo
  * « 0 » settled (coloured by the player, or certain when the word was added), « 1 » still to check; or deduced from the
  * other guesses: « 2 » the colour a green tile tells (a yellow may still be green), « 3 » a yellow that is certain,
  * « 4 » yellow or green, not known which (its colour stays grey).
+ * After « Clear colours », a tile without a colour is not a grey one: « 5 » not entered yet; « 6 », « 7 » and « 8 » are
+ * such tiles deduced as « 2 », « 3 » and « 4 », to be « not entered » again when the deduction is taken back.
  */
 export interface Row {
   w: string;
@@ -82,15 +84,26 @@ export interface Row {
   u?: string;
 }
 
-/** The same words without their colours: every tile grey and still to check, for the next board of a multi-board game. */
+/** The same words without their colours: every tile is not entered yet, for the next board of a multi-board game. */
 export function clearColours(rows: readonly Row[]): Row[] {
-  return rows.map(({ w }) => ({ w, p: '0'.repeat(w.length), u: '1'.repeat(w.length) }));
+  return rows.map(({ w }) => ({ w, p: '0'.repeat(w.length), u: '5'.repeat(w.length) }));
 }
 
-/** Whether a tile has the small dot: still to check, or a deduced yellow, which is green when the answer has the letter twice. */
-export const toCheck = (r: Row, i: number): boolean => r.u?.[i] === '1' || (r.u?.[i] === '2' && +r.p[i] === YELLOW);
+/** « The rest is grey »: the tiles of a guess not entered yet become settled greys; the others stay as they are. */
+export function restIsGrey(rows: readonly Row[], row: number): Row[] {
+  return rows.map((r, n) => (n === row && r.u ? { ...r, u: r.u.replaceAll('5', '0') } : r));
+}
+
+/** Whether a tile is not entered yet: it tells nothing. */
+export const notEntered = (r: Row, i: number): boolean => r.u?.[i] === '5';
+/** Whether a guess had its colours cleared, and not all of them entered since. */
+export const cleared = (r: Row): boolean => /[5-8]/.test(r.u ?? '');
+/** Whether a tile is a deduced yellow that is green when the answer has the letter twice. */
+const maybeGreen = (r: Row, i: number): boolean => (r.u?.[i] === '2' || r.u?.[i] === '6') && +r.p[i] === YELLOW;
+/** Whether a tile has the small dot: still to check, or a deduced yellow that may be green. */
+export const toCheck = (r: Row, i: number): boolean => r.u?.[i] === '1' || maybeGreen(r, i);
 /** Whether a tile is « yellow or green »: its letter is in the answer, but nothing says where. */
-export const yellowOrGreen = (r: Row, i: number): boolean => r.u?.[i] === '4';
+export const yellowOrGreen = (r: Row, i: number): boolean => r.u?.[i] === '4' || r.u?.[i] === '8';
 /** Whether a tile is settled: only those tell something of the other guesses. */
 const settled = (r: Row, i: number): boolean => !r.u || r.u[i] === '0';
 
@@ -98,7 +111,8 @@ const settled = (r: Row, i: number): boolean => !r.u || r.u[i] === '0';
  * Works out again what the green and yellow tiles of a letter tell of that letter in every guess. A green: green in the
  * same place; and, for each green in a place where the guess has another letter, yellow on its leftmost tile that can be.
  * Without a green, a yellow tells of the guesses that have the letter once: yellow in the same place, « yellow or green »
- * elsewhere. Only the tiles still to check are filled in; those deduced before from a tile that is gone are to check again.
+ * elsewhere. Only the tiles still to check or not entered are filled in; those deduced before from a tile that is gone are
+ * again what they were.
  */
 function deduce(rows: readonly Row[], letter: string): Row[] {
   const greens = new Set<number>(), yellows = new Set<number>();
@@ -111,29 +125,31 @@ function deduce(rows: readonly Row[], letter: string): Row[] {
     // Without `u`, every tile is settled.
     if (!r.u || !r.w.includes(letter)) return r;
     const p = [...r.p], u = [...r.u];
-    const fill = (i: number, colour: Colour, known: '2' | '3' | '4'): void => { p[i] = `${colour}`; u[i] = known; };
+    const free = (i: number): boolean => u[i] === '1' || u[i] === '5';
+    // From « 5 », the same deductions are four further: « 6 », « 7 », « 8 ».
+    const fill = (i: number, colour: Colour, known: 2 | 3 | 4): void => { p[i] = `${colour}`; u[i] = `${u[i] === '5' ? known + 4 : known}`; };
     // Where the letter is known to be yellow, it cannot be green.
-    const fillYellow = (i: number): void => fill(i, YELLOW, yellows.has(i) ? '3' : '2');
+    const fillYellow = (i: number): void => fill(i, YELLOW, yellows.has(i) ? 3 : 2);
     const places = [...r.w].flatMap((c, i) => (c === letter ? [i] : []));
     for (const i of places) {
-      if (u[i] > '1') { p[i] = '0'; u[i] = '1'; }
-      if (u[i] === '1' && greens.has(i)) fill(i, GREEN, '2');
+      if (u[i] !== '0' && !free(i)) { p[i] = '0'; u[i] = u[i] > '5' ? '5' : '1'; }
+      if (free(i) && greens.has(i)) fill(i, GREEN, 2);
     }
     // The answer has the letter in these other places: as many yellows, given left to right as the game does.
     let elsewhere = [...greens].filter(i => !places.includes(i)).length;
     for (const i of places) {
       if (!elsewhere) break;
       if (+p[i] === GREEN) continue;
-      if (u[i] === '1') fillYellow(i);
+      if (free(i)) fillYellow(i);
       // Settled as grey: the game gives no yellow after it.
       else if (+p[i] !== YELLOW) break;
       elsewhere--;
     }
     // The answer has the letter, and this guess has it once: it cannot be grey.
     const [only] = places;
-    if (!greens.size && yellows.size && places.length === 1 && u[only] === '1') {
+    if (!greens.size && yellows.size && places.length === 1 && free(only)) {
       if (yellows.has(only)) fillYellow(only);
-      else fill(only, GREY, '4');
+      else fill(only, GREY, 4);
     }
     return { ...r, p: p.join(''), u: u.join('') };
   });
@@ -153,20 +169,31 @@ export function removeRow(rows: readonly Row[], row: number): Row[] {
   return [...letters].reduce<Row[]>(deduce, rows.filter((_, n) => n !== row));
 }
 
-/** Whether a row's colours, as the game gives them for some answer, are those entered: « yellow or green » takes both. */
-const fits = (r: Row, colours: string): boolean => {
-  for (let i = 0; i < colours.length; i++) if (yellowOrGreen(r, i) ? +colours[i] === GREY : colours[i] !== r.p[i]) return false;
-  return true;
-};
+/** What a tile's colour may be, when it is not exactly the one it shows: null for any, else the colours. */
+function accepted(r: Row, i: number): string | null {
+  if (notEntered(r, i)) return null;
+  // On a guess whose colours were cleared, a deduced yellow must not drop an answer that has the letter twice.
+  return yellowOrGreen(r, i) || (r.u?.[i] === '6' && maybeGreen(r, i)) ? '12' : r.p[i];
+}
 
 /** The indexes of the words that fit every row and none of the excluded flags. */
 export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
-  // The rows without a « yellow or green » tile, nearly all of them, take one comparison of strings.
-  const open = rows.filter(r => r.u?.includes('4')), exact = rows.filter(r => !open.includes(r)), out: number[] = [];
+  // The rows whose colours are all known, nearly all of them, take one comparison of strings; the others, one per tile
+  // that tells something, and none at all when nothing is entered.
+  const exact: Row[] = [], open: { w: string; tiles: (readonly [i: number, colours: string])[] }[] = [], out: number[] = [];
+  for (const r of rows) {
+    const may = [...r.p].map((_, i) => accepted(r, i));
+    if (may.every((c, i) => c === r.p[i])) exact.push(r);
+    else if (may.some(c => c)) open.push({ w: r.w, tiles: may.flatMap((c, i) => (c ? [[i, c] as const] : [])) });
+  }
+  const fits = (w: string, tiles: (readonly [number, string])[], answer: string): boolean => {
+    const real = feedback(w, answer);
+    return tiles.every(([i, colours]) => colours.includes(real[i]));
+  };
   for (let i = 0; i < d.words.length; i++) {
     if (d.flags[i] & exclude) continue;
     const w = d.words[i];
-    if (exact.every(r => feedback(r.w, w) === r.p) && open.every(r => fits(r, feedback(r.w, w)))) out.push(i);
+    if (exact.every(r => feedback(r.w, w) === r.p) && open.every(r => fits(r.w, r.tiles, w))) out.push(i);
   }
   return out;
 }

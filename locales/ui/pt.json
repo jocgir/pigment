@@ -14,7 +14,8 @@
   "play.layoutLabel": "Teclado:",
   "play.backspace": "Apagar",
   "play.enter": "Enter",
-  "tile.label": "{letter}, {colour, select, green {verde} yellow {amarelo} either {amarelo ou verde} other {cinza}}",
+  "tile.label": "{letter}, {colour, select, green {verde} yellow {amarelo} either {amarelo ou verde} none {ainda não informado} other {cinza}}",
+  "tile.rest": "O resto é cinza",
   "tile.remove": "Remover esta tentativa",
   "tile.keys": "VAC",
   "panel.title": "Melhores próximas palavras",
@@ -43,8 +44,9 @@
   "heat.hint": "Proporção das palavras possíveis que têm esta letra nesta posição (ponderada pela frequência de uso).",
   "how.title": "O que muda em relação a um solucionador clássico",
   "how.copy": "Nada de campos para preencher: você copia seu jogo quadrado por quadrado, com um só clique (esquerda para verde, direita para amarelo), e as letras repetidas são tratadas exatamente como no jogo. No teclado, sobre um quadrado: {green} verde, {yellow} amarelo, {grey} cinza, e depois o quadrado seguinte.",
-  "how.green": "Um quadrado verde colore as outras tentativas: a mesma letra no mesmo lugar fica verde, e uma tentativa que só a tem em outro lugar a recebe em amarelo. Só são preenchidos os quadrados a conferir, marcados com um pontinho; um amarelo deduzido mantém o pontinho, pois é verde se a solução tiver a letra duas vezes.",
+  "how.green": "Um quadrado verde colore as outras tentativas: a mesma letra no mesmo lugar fica verde, e uma tentativa que só a tem em outro lugar a recebe em amarelo. Só são preenchidos os quadrados a conferir, marcados com um pontinho, e os ainda não informados; um amarelo deduzido mantém o pontinho, pois é verde se a solução tiver a letra duas vezes.",
   "how.yellow": "Um quadrado amarelo também colore as tentativas que têm a letra uma só vez: amarelo no mesmo lugar; em outro lugar, “amarelo ou verde”, um círculo metade verde, metade amarelo, pois nada diz ainda qual dos dois é. As palavras possíveis aceitam ambos, até você dar ao quadrado a sua cor.",
+  "how.clear": "Depois de “Limpar cores”, os quadrados vazados ainda não foram informados: eles não eliminam nenhuma palavra, e a lista está certa desde a primeira cor. Quando só restam cinzas em uma tentativa, ✓ (“O resto é cinza”) confirma todos de uma vez.",
   "how.frequency": "As palavras são classificadas pela frequência de uso real, para que a solução provável apareça no topo.",
   "how.entropy": "A próxima palavra é escolhida por entropia: a que, em média, elimina mais candidatas.",
   "how.languages": "De 4 a 11 letras, em {languages} (acentos ignorados, exceto o Ñ espanhol). Este navegador guarda um jogo por idioma e número de letras.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "São necessárias {n} letras.",
   "msg.replace": "Digite a letra de substituição, ou apague-a.",
   "msg.newGame": "Novo jogo. Digite sua primeira palavra.",
-  "msg.coloursCleared": "Cores apagadas, palavras mantidas. Informe as cores do próximo tabuleiro.",
+  "msg.coloursCleared": "Cores apagadas, palavras mantidas. Informe os verdes e amarelos do próximo tabuleiro e depois ✓ quando o resto de uma tentativa for cinza.",
   "msg.nothingToUndo": "Nada para desfazer."
 }

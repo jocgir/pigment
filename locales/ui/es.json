@@ -14,7 +14,8 @@
   "play.layoutLabel": "Teclado:",
   "play.backspace": "Borrar",
   "play.enter": "Intro",
-  "tile.label": "{letter}, {colour, select, green {verde} yellow {amarillo} either {amarillo o verde} other {gris}}",
+  "tile.label": "{letter}, {colour, select, green {verde} yellow {amarillo} either {amarillo o verde} none {sin introducir} other {gris}}",
+  "tile.rest": "El resto es gris",
   "tile.remove": "Eliminar este intento",
   "tile.keys": "VAG",
   "panel.title": "Mejores palabras siguientes",
@@ -43,8 +44,9 @@
   "heat.hint": "Proporción de palabras posibles con esta letra en esta posición (ponderada por la frecuencia de uso).",
   "how.title": "Qué cambia respecto a un solucionador clásico",
   "how.copy": "Sin campos que rellenar: copias tu partida casilla por casilla, con un solo clic (izquierda para verde, derecha para amarillo), y las letras repetidas se tratan exactamente como en el juego. Con el teclado, sobre una casilla: {green} verde, {yellow} amarillo, {grey} gris, y luego la casilla siguiente.",
-  "how.green": "Una casilla verde colorea los demás intentos: la misma letra en el mismo lugar se pone verde, y un intento que solo la tiene en otro lugar la recibe en amarillo. Solo se rellenan las casillas por comprobar, marcadas con un puntito; un amarillo deducido conserva su puntito, porque es verde si la solución tiene la letra dos veces.",
+  "how.green": "Una casilla verde colorea los demás intentos: la misma letra en el mismo lugar se pone verde, y un intento que solo la tiene en otro lugar la recibe en amarillo. Solo se rellenan las casillas por comprobar, marcadas con un puntito, y las que aún no se han introducido; un amarillo deducido conserva su puntito, porque es verde si la solución tiene la letra dos veces.",
   "how.yellow": "Una casilla amarilla también colorea los intentos que tienen la letra una sola vez: amarillo en el mismo lugar; en otro lugar, «amarillo o verde», un círculo mitad verde, mitad amarillo, porque nada dice todavía cuál de los dos es. Las palabras posibles aceptan ambos, hasta que des su color a la casilla.",
+  "how.clear": "Después de «Borrar colores», las casillas huecas aún no se han introducido: no descartan ninguna palabra, y la lista es correcta desde el primer color. Cuando en un intento solo quedan grises, ✓ («El resto es gris») los confirma de una vez.",
   "how.frequency": "Las palabras se ordenan por su frecuencia de uso real, para que la solución probable suba a la cabeza.",
   "how.entropy": "La siguiente palabra se elige por entropía: la que, de media, elimina más candidatas.",
   "how.languages": "De 4 a 11 letras, en {languages} (sin tener en cuenta los acentos, salvo la Ñ española). Este navegador guarda una partida por idioma y número de letras.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "Hacen falta {n} letras.",
   "msg.replace": "Escribe la letra de reemplazo, o bórrala.",
   "msg.newGame": "Nueva partida. Escribe tu primera palabra.",
-  "msg.coloursCleared": "Colores borrados, palabras conservadas. Introduce los colores del siguiente tablero.",
+  "msg.coloursCleared": "Colores borrados, palabras conservadas. Introduce los verdes y amarillos del siguiente tablero y luego ✓ cuando el resto de un intento sea gris.",
   "msg.nothingToUndo": "Nada que deshacer."
 }

@@ -5,8 +5,8 @@
 Recopiez votre partie de Wordle case par case : Pigment liste les mots encore possibles, du plus probable au moins probable, et propose le meilleur prochain mot par entropie. Des mots en **français, anglais, espagnol, portugais, allemand et italien**, de 4 à 11 lettres ; la page elle-même est dans les douze langues des apps de descaps.ca.
 
 - **Pas de champs à remplir** : tapez un mot, puis cliquez la moitié gauche d'une case pour le vert, la moitié droite pour le jaune. Les lettres doublées sont traitées exactement comme dans le jeu. Quand on ajoute un mot suggéré, les couleurs déjà certaines sont remplies.
-- **Plusieurs grilles à la fois** (Dordle, Quordle…) : « Effacer les couleurs » garde les essais et retire leurs couleurs, pour saisir celles de la grille suivante sur les mêmes mots.
-- **Une case verte remplit les autres essais** : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier (un petit point) sont remplies, et retirer le vert reprend ce qui en venait.
+- **Plusieurs grilles à la fois** (Dordle, Quordle…) : « Effacer les couleurs » garde les essais et retire leurs couleurs, pour saisir celles de la grille suivante sur les mêmes mots. Les cases sont alors creuses, pas encore saisies : elles n'éliminent rien, si bien que la liste est juste dès la première couleur. Quand le reste d'un essai est gris, un clic sur son ✓ (« Le reste est gris ») le dit. Un mot ajouté normalement ne change pas : ses cases sans couleur comptent comme grises.
+- **Une case verte remplit les autres essais** : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier (un petit point) ou pas encore saisies sont remplies, et retirer le vert reprend ce qui en venait.
 - **Une case jaune aussi**, dans les essais qui n'ont la lettre qu'une fois : jaune à la même place, « jaune ou vert » ailleurs (une pastille moitié verte, moitié jaune). Les mots possibles acceptent les deux couleurs pour une telle case, jusqu'à ce qu'elle ait la sienne.
 - **Classés par usage réel** : la solution probable vient en tête, avec sa chance estimée.
 - **Le prochain mot par entropie** : celui qui, en moyenne, élimine le plus de candidats (calculé dans un worker, hors du fil de la page).
@@ -45,7 +45,7 @@ npm run typecheck
 npm test
 ```
 
-Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, les cases déduites d'une verte ou d'une jaune (aussi face à de vraies solutions des dictionnaires), le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples), les parties gardées (passage de l'une à l'autre, annulation, données abîmées, format des versions précédentes), et l'app installable.
+Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, les cases pas encore saisies et « Le reste est gris », les cases déduites d'une verte ou d'une jaune (aussi face à de vraies solutions des dictionnaires, qui doivent rester possibles pendant qu'on saisit les couleurs une à une), le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples), les parties gardées (passage de l'une à l'autre, annulation, données abîmées, format des versions précédentes), et l'app installable.
 
 ## Déployer
 

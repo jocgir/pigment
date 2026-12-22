@@ -5,8 +5,8 @@
 Copy your Wordle game tile by tile: Pigment lists the words still possible, most likely first, and suggests the best next word by entropy. Words in **French, English, Spanish, Portuguese, German and Italian**, 4 to 11 letters; the page itself is in the twelve languages of the descaps.ca apps.
 
 - **No fields to fill in**: type a word, then click the left half of a tile for green, the right half for yellow. Doubled letters are handled exactly as in the game. When a suggested word is added, the colours that are already certain are filled in.
-- **Several boards at once** (Dordle, Quordle…): « Clear colours » keeps the guesses and removes their colours, to enter those of the next board on the same words.
-- **A green tile fills in the other guesses**: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check (a small dot) are filled in, and taking the green off takes back what came from it.
+- **Several boards at once** (Dordle, Quordle…): « Clear colours » keeps the guesses and removes their colours, to enter those of the next board on the same words. The tiles are then hollow, not entered yet: they rule nothing out, so that the list is right from the first colour. When the rest of a guess is grey, one click on its ✓ (« The rest is grey ») says so. A word added normally does not change: its tiles without a colour count as grey.
+- **A green tile fills in the other guesses**: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check (a small dot) or not entered yet are filled in, and taking the green off takes back what came from it.
 - **So does a yellow tile**, in the guesses that have the letter only once: yellow in the same place, « yellow or green » elsewhere (a badge half green, half yellow). The possible words accept both colours for such a tile, until it gets its own.
 - **Ranked by real usage**: the likely answer comes first, with its estimated chance.
 - **The next word by entropy**: the one that, on average, rules out the most candidates (computed in a worker, off the page's thread).
@@ -45,7 +45,7 @@ npm run typecheck
 npm test
 ```
 
-They check the game's colours (doubled letters), the certain tiles, the colours cleared, the tiles deduced from a green or yellow one (also against real answers from the dictionaries), the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
+They check the game's colours (doubled letters), the certain tiles, the colours cleared, the tiles not entered yet and « The rest is grey », the tiles deduced from a green or yellow one (also against real answers from the dictionaries, which must stay possible while the colours are entered one by one), the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
 
 ## Deploy
 
