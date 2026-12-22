@@ -7,6 +7,7 @@ Recopiez votre partie de Wordle case par case : Pigment liste les mots encore po
 - **Pas de champs à remplir** : tapez un mot, puis cliquez la moitié gauche d'une case pour le vert, la moitié droite pour le jaune. Les lettres doublées sont traitées exactement comme dans le jeu. Quand on ajoute un mot suggéré, les couleurs déjà certaines sont remplies.
 - **Plusieurs grilles à la fois** (Dordle, Quordle…) : « Effacer les couleurs » garde les essais et retire leurs couleurs, pour saisir celles de la grille suivante sur les mêmes mots.
 - **Une case verte remplit les autres essais** : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier (un petit point) sont remplies, et retirer le vert reprend ce qui en venait.
+- **Une case jaune aussi**, dans les essais qui n'ont la lettre qu'une fois : jaune à la même place, « jaune ou vert » ailleurs (une pastille moitié verte, moitié jaune). Les mots possibles acceptent les deux couleurs pour une telle case, jusqu'à ce qu'elle ait la sienne.
 - **Classés par usage réel** : la solution probable vient en tête, avec sa chance estimée.
 - **Le prochain mot par entropie** : celui qui, en moyenne, élimine le plus de candidats (calculé dans un worker, hors du fil de la page).
 - **Des sortes de mots à exclure** pour les jeux qui n'en prennent pas comme solution : pluriels, verbes conjugués, féminins (français) et noms propres, autant que le dictionnaire de chaque langue les connaît.
@@ -20,7 +21,7 @@ Pigment est un logiciel libre ([AGPL-3.0](LICENSE)). Les listes de mots viennent
 
 - `src/ui/` : la page, en TypeScript, regroupée par esbuild dans `public/app.js` :
   `main.ts` (point d'entrée, tous les écouteurs), `page.ts` (le cadre, redessiné quand la langue change), `board.ts` (la grille et le clavier), `results.ts` (le compte, les suggestions, la liste, la carte des lettres), `state.ts` (les parties, une par langue et par longueur, gardées dans ce navigateur, et l'annulation), `dictionaries.ts` (le chargement des mots), `lang.ts` (la langue de la page), `worker.ts` (le worker qui note les essais), `dom.ts` ;
-- `shared/` : ce que la page et les tests partagent : `feedback.ts` (les couleurs d'un essai, les cases certaines), `words.ts` (dictionnaires, indicateurs, claviers, candidats, ce qu'une case verte dit des autres essais, filtre de la liste), `langs.ts` (comment se joue chaque langue de mots : son clavier, ses exemples), `entropy.ts` (la note des essais) ;
+- `shared/` : ce que la page et les tests partagent : `feedback.ts` (les couleurs d'un essai, les cases certaines), `words.ts` (dictionnaires, indicateurs, claviers, candidats, ce qu'une case verte ou jaune dit des autres essais, filtre de la liste), `langs.ts` (comment se joue chaque langue de mots : son clavier, ses exemples), `entropy.ts` (la note des essais) ;
 - `locales/ui/<langue>.json` : chaque phrase de la page, en ICU MessageFormat ; le français est la source ;
 - `public/` : `index.html`, `style.css`, les icônes ; `dict/` y est copié depuis descaps-words par le build ;
 - `scripts/` : `build.mjs` (dist/ pour le déploiement), `build-ui.mjs` (le paquet de la page, et les dictionnaires), `pwa.mjs` (l'app installable) ;
@@ -44,7 +45,7 @@ npm run typecheck
 npm test
 ```
 
-Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, les cases déduites d'une verte, le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples), les parties gardées (passage de l'une à l'autre, annulation, données abîmées, format des versions précédentes), et l'app installable.
+Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, les cases déduites d'une verte ou d'une jaune (aussi face à de vraies solutions des dictionnaires), le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples), les parties gardées (passage de l'une à l'autre, annulation, données abîmées, format des versions précédentes), et l'app installable.
 
 ## Déployer
 

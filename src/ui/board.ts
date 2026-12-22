@@ -1,6 +1,6 @@
 // The board (the rows played, then the word being typed) and the on-screen keyboard.
 import { GREEN, YELLOW, GREY, type Colour } from '../../shared/feedback.ts';
-import { LAYOUTS, toCheck, type Layout } from '../../shared/words.ts';
+import { LAYOUTS, toCheck, yellowOrGreen, type Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, esc } from './dom.ts';
 import { h, tx } from './lang.ts';
@@ -45,8 +45,8 @@ export function renderBoard(s: State): void {
   const L = s.len, board = $('board');
   board.style.setProperty('--ts', tileSize(L) + 'px');
   let html = s.rows.map((r, ri) => `<div class="row"><span class="rm ph">×</span><div class="tiles">${[...r.w].map((c, i) => {
-    const colour = +r.p[i] as Colour;
-    return `<div class="tile s${colour}${toCheck(r, i) ? ' u' : ''}" role="button" tabindex="0" data-r="${ri}" data-i="${i}" aria-label="${h('tile.label', { letter: c, colour: COLOUR_NAMES[colour] })}">${esc(c)}</div>`;
+    const colour = +r.p[i] as Colour, either = yellowOrGreen(r, i);
+    return `<div class="tile s${colour}${toCheck(r, i) ? ' u' : either ? ' e' : ''}" role="button" tabindex="0" data-r="${ri}" data-i="${i}" aria-label="${h('tile.label', { letter: c, colour: either ? 'either' : COLOUR_NAMES[colour] })}">${esc(c)}</div>`;
   }).join('')}</div><button class="rm" data-del="${ri}" aria-label="${h('tile.remove')}">×</button></div>`).join('');
   if (pos != null && pos >= s.cur.length) pos = null;
   const cur = s.cur.padEnd(L, ' '), at = pos ?? s.cur.length;

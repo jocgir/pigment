@@ -8,7 +8,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import meta from 'descaps-words/meta.json' with { type: 'json' };
 import { PLAY, wordLangs } from '../shared/langs.ts';
-import { FLAGS, LAYOUTS, parseDictionary, type WordLists } from '../shared/words.ts';
+import { feedback, type Colour } from '../shared/feedback.ts';
+import { candidates, clearColours, colourTile, FLAGS, LAYOUTS, parseDictionary, toCheck, yellowOrGreen, type Row, type WordLists } from '../shared/words.ts';
 
 const lists = meta as unknown as WordLists;
 const langs = wordLangs(lists);
@@ -35,4 +36,36 @@ test('every language: its examples are words flagged as they say', () => {
       assert.ok(d.flags[i] & FLAGS[f], `${code}: ${w} is flagged ${f}`);
     }
   }
+});
+
+test('tiles deduced from green and yellow ones: always true of real answers, which stay among the possible words', () => {
+  // The same draws at every run.
+  let seed = 10;
+  const draw = (n: number): number => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  let either = 0, certain = 0;
+  for (const [code, len] of [['fr', 5], ['en', 5], ['es', 6], ['de', 8], ['it', 11]] as const) {
+    const d = load(code, len);
+    for (let game = 0; game < 12; game++) {
+      const a = draw(d.words.length), answer = d.words[a];
+      let rows: Row[] = clearColours(Array.from({ length: 5 }, () => ({ w: d.words[draw(d.words.length)], p: '' })));
+      const real = rows.map(r => feedback(r.w, answer));
+      // The tiles are coloured as the game does, in any order, but the « yellow or green » ones, left as they are.
+      const left = rows.flatMap((_, ri) => Array.from({ length: len }, (_, i) => [ri, i] as const));
+      while (left.length) {
+        const [[ri, i]] = left.splice(draw(left.length), 1);
+        if (yellowOrGreen(rows[ri], i)) continue;
+        rows = colourTile(rows, ri, i, +real[ri][i] as Colour);
+        rows.forEach((r, n) => [...r.p].forEach((c, k) => {
+          const it = `${code} ${answer}: ${r.w} ${r.p} ${r.u}, tile ${k + 1}`;
+          if (yellowOrGreen(r, k)) { either++; assert.notEqual(real[n][k], '0', it); }
+          else if (!toCheck(r, k)) { if (r.u![k] === '3') certain++; assert.equal(real[n][k], c, it); }
+          else if (c === '1') assert.notEqual(real[n][k], '0', it);
+        }));
+      }
+      // A tile passed over while « yellow or green » may have changed since: it gets its colour now.
+      rows.forEach((r, n) => [...r.w].forEach((_, k) => { if (toCheck(rows[n], k)) rows = colourTile(rows, n, k, +real[n][k] as Colour); }));
+      assert.ok(candidates(d, rows, 0).includes(a), `${code} ${answer}: ${JSON.stringify(rows)}`);
+    }
+  }
+  assert.ok(either > 100 && certain > 100, 'both kinds were met');
 });

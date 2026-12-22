@@ -96,6 +96,7 @@ export function frame(s: State): string {
       <ol>
         <li>${h('how.copy', keys)}</li>
         <li>${h('how.green')}</li>
+        <li>${h('how.yellow')}</li>
         <li>${h('how.frequency')}</li>
         <li>${h('how.entropy')}</li>
         <li>${h('how.languages', { languages: formatList(lang(), langs.map(wordLangName)) })}</li>
