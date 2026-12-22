@@ -14,7 +14,8 @@
   "play.layoutLabel": "Clavier :",
   "play.backspace": "Effacer",
   "play.enter": "Entrée",
-  "tile.label": "{letter}, {colour, select, green {vert} yellow {jaune} either {jaune ou vert} other {gris}}",
+  "tile.label": "{letter}, {colour, select, green {vert} yellow {jaune} either {jaune ou vert} none {pas encore saisie} other {gris}}",
+  "tile.rest": "Le reste est gris",
   "tile.remove": "Supprimer cet essai",
   "tile.keys": "VJG",
   "panel.title": "Meilleurs prochains mots",
@@ -43,8 +44,9 @@
   "heat.hint": "Part des mots possibles qui ont cette lettre à cette place (pondérée par la fréquence d'usage).",
   "how.title": "Ce qui change par rapport à un solveur classique",
   "how.copy": "Pas de champs à remplir : vous recopiez votre partie case par case, d'un seul clic (gauche pour vert, droite pour jaune), et les lettres doublées sont traitées exactement comme dans le jeu. Au clavier, sur une case : {green} vert, {yellow} jaune, {grey} gris, puis la case suivante.",
-  "how.green": "Une case verte colore les autres essais : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier, marquées d'un petit point, sont remplies ; un jaune déduit garde son point, car il est vert si la solution a deux fois la lettre.",
+  "how.green": "Une case verte colore les autres essais : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier, marquées d'un petit point, et celles qui ne sont pas encore saisies sont remplies ; un jaune déduit garde son point, car il est vert si la solution a deux fois la lettre.",
   "how.yellow": "Une case jaune colore aussi les essais qui n'ont la lettre qu'une fois : jaune à la même place ; ailleurs, « jaune ou vert », une pastille moitié verte, moitié jaune, car rien ne dit encore laquelle des deux couleurs est la bonne. Les mots possibles acceptent les deux, jusqu'à ce que vous donniez sa couleur à la case.",
+  "how.clear": "Après « Effacer les couleurs », les cases creuses ne sont pas encore saisies : elles n'éliminent aucun mot, et la liste est juste dès la première couleur. Quand il ne reste que des gris dans un essai, ✓ (« Le reste est gris ») les confirme d'un coup.",
   "how.frequency": "Les mots sont classés par fréquence d'usage réelle, pour que la solution probable remonte en tête.",
   "how.entropy": "Le prochain mot est choisi par entropie : celui qui, en moyenne, élimine le plus de candidats.",
   "how.languages": "De 4 à 11 lettres, en {languages} (accents ignorés, sauf le Ñ espagnol). Ce navigateur garde une partie par langue et par nombre de lettres.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "Il faut {n} lettres.",
   "msg.replace": "Tapez la lettre de remplacement, ou effacez-la.",
   "msg.newGame": "Nouvelle partie. Tapez votre premier mot.",
-  "msg.coloursCleared": "Couleurs effacées, mots gardés. Saisissez les couleurs de la grille suivante.",
+  "msg.coloursCleared": "Couleurs effacées, mots gardés. Saisissez les verts et les jaunes de la grille suivante, puis ✓ quand le reste d'un essai est gris.",
   "msg.nothingToUndo": "Rien à annuler."
 }

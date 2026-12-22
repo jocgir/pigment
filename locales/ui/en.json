@@ -14,7 +14,8 @@
   "play.layoutLabel": "Keyboard:",
   "play.backspace": "Backspace",
   "play.enter": "Enter",
-  "tile.label": "{letter}, {colour, select, green {green} yellow {yellow} either {yellow or green} other {grey}}",
+  "tile.label": "{letter}, {colour, select, green {green} yellow {yellow} either {yellow or green} none {not entered yet} other {grey}}",
+  "tile.rest": "The rest is grey",
   "tile.remove": "Remove this guess",
   "tile.keys": "GYB",
   "panel.title": "Best next words",
@@ -43,8 +44,9 @@
   "heat.hint": "Share of possible words with this letter in this spot (weighted by how often they are used).",
   "how.title": "What's different from a typical solver",
   "how.copy": "No fields to fill in: you copy your game tile by tile, with a single click (left for green, right for yellow), and double letters are handled exactly as in the game. With the keyboard, on a tile: {green} green, {yellow} yellow, {grey} grey, then on to the next tile.",
-  "how.green": "A green tile colours the other guesses: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check, marked with a small dot, are filled in; a deduced yellow keeps its dot, since it is green when the answer has the letter twice.",
+  "how.green": "A green tile colours the other guesses: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check, marked with a small dot, and those not entered yet are filled in; a deduced yellow keeps its dot, since it is green when the answer has the letter twice.",
   "how.yellow": "A yellow tile also colours the guesses that have the letter only once: yellow in the same place; elsewhere, “yellow or green”, a badge half green, half yellow, since nothing says yet which of the two it is. The possible words accept both, until you give the tile its colour.",
+  "how.clear": "After “Clear colours”, the hollow tiles are not entered yet: they rule no word out, and the list is right from the first colour. When only greys are left in a guess, ✓ (“The rest is grey”) confirms them all at once.",
   "how.frequency": "Words are ranked by real-world usage frequency, so the likely answer rises to the top.",
   "how.entropy": "The next word is chosen by entropy: the one that, on average, eliminates the most candidates.",
   "how.languages": "From 4 to 11 letters, in {languages} (accents ignored, except the Spanish Ñ). This browser keeps one game per language and number of letters.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "{n} letters are needed.",
   "msg.replace": "Type the replacement letter, or delete it.",
   "msg.newGame": "New game. Type your first word.",
-  "msg.coloursCleared": "Colours cleared, words kept. Enter the colours of the next board.",
+  "msg.coloursCleared": "Colours cleared, words kept. Enter the greens and yellows of the next board, then ✓ when the rest of a guess is grey.",
   "msg.nothingToUndo": "Nothing to undo."
 }

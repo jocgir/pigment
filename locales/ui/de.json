@@ -14,7 +14,8 @@
   "play.layoutLabel": "Tastatur:",
   "play.backspace": "Löschen",
   "play.enter": "Enter",
-  "tile.label": "{letter}, {colour, select, green {grün} yellow {gelb} either {gelb oder grün} other {grau}}",
+  "tile.label": "{letter}, {colour, select, green {grün} yellow {gelb} either {gelb oder grün} none {noch nicht eingegeben} other {grau}}",
+  "tile.rest": "Der Rest ist grau",
   "tile.remove": "Diesen Versuch entfernen",
   "tile.keys": "GYB",
   "panel.title": "Beste nächste Wörter",
@@ -43,8 +44,9 @@
   "heat.hint": "Anteil der möglichen Wörter mit diesem Buchstaben an dieser Stelle (gewichtet nach Gebrauchshäufigkeit).",
   "how.title": "Was anders ist als bei einem klassischen Löser",
   "how.copy": "Keine Felder zum Ausfüllen: Du überträgst dein Spiel Feld für Feld mit einem einzigen Klick (links für Grün, rechts für Gelb), und doppelte Buchstaben werden genau wie im Spiel behandelt. Mit der Tastatur auf einem Feld: {green} Grün, {yellow} Gelb, {grey} Grau, dann weiter zum nächsten Feld.",
-  "how.green": "Ein grünes Feld färbt die anderen Versuche: Derselbe Buchstabe an derselben Stelle wird grün, und ein Versuch, der ihn nur an anderer Stelle hat, bekommt ihn in Gelb. Nur die noch zu prüfenden Felder mit dem kleinen Punkt werden ausgefüllt; ein abgeleitetes Gelb behält seinen Punkt, denn es ist grün, wenn die Lösung den Buchstaben zweimal hat.",
+  "how.green": "Ein grünes Feld färbt die anderen Versuche: Derselbe Buchstabe an derselben Stelle wird grün, und ein Versuch, der ihn nur an anderer Stelle hat, bekommt ihn in Gelb. Nur die noch zu prüfenden Felder mit dem kleinen Punkt und die noch nicht eingegebenen werden ausgefüllt; ein abgeleitetes Gelb behält seinen Punkt, denn es ist grün, wenn die Lösung den Buchstaben zweimal hat.",
   "how.yellow": "Auch ein gelbes Feld färbt die Versuche, die den Buchstaben nur einmal haben: Gelb an derselben Stelle; an anderer Stelle „gelb oder grün“, ein Kreis, halb grün, halb gelb, denn noch sagt nichts, welche der beiden Farben stimmt. Die möglichen Wörter lassen beide zu, bis das Feld seine Farbe bekommt.",
+  "how.clear": "Nach „Farben löschen“ sind die hohlen Felder noch nicht eingegeben: Sie schließen kein Wort aus, und die Liste stimmt ab der ersten Farbe. Wenn in einem Versuch nur noch Grau übrig ist, bestätigt ✓ („Der Rest ist grau“) alles auf einmal.",
   "how.frequency": "Die Wörter sind nach ihrer tatsächlichen Gebrauchshäufigkeit sortiert, damit die wahrscheinliche Lösung nach oben rückt.",
   "how.entropy": "Das nächste Wort wird nach Entropie gewählt: das Wort, das im Durchschnitt die meisten Kandidaten ausschließt.",
   "how.languages": "Von 4 bis 11 Buchstaben, auf {languages} (Akzente werden ignoriert, außer dem spanischen Ñ). Dieser Browser speichert ein Spiel pro Sprache und Buchstabenanzahl.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "Es werden {n} Buchstaben benötigt.",
   "msg.replace": "Tippe den Ersatzbuchstaben oder lösche ihn.",
   "msg.newGame": "Neues Spiel. Tippe dein erstes Wort.",
-  "msg.coloursCleared": "Farben gelöscht, Wörter behalten. Gib die Farben des nächsten Spielfelds ein.",
+  "msg.coloursCleared": "Farben gelöscht, Wörter behalten. Gib Grün und Gelb des nächsten Spielfelds ein, dann ✓, wenn der Rest eines Versuchs grau ist.",
   "msg.nothingToUndo": "Nichts rückgängig zu machen."
 }

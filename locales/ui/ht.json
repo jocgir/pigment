@@ -14,7 +14,8 @@
   "play.layoutLabel": "Klavye:",
   "play.backspace": "Efase",
   "play.enter": "Antre",
-  "tile.label": "{letter}, {colour, select, green {vèt} yellow {jòn} either {jòn oswa vèt} other {gri}}",
+  "tile.label": "{letter}, {colour, select, green {vèt} yellow {jòn} either {jòn oswa vèt} none {poko antre} other {gri}}",
+  "tile.rest": "Rès la gri",
   "tile.remove": "Retire esè sa a",
   "tile.keys": "VJG",
   "panel.title": "Pi bon pwochen mo yo",
@@ -43,8 +44,9 @@
   "heat.hint": "Pati mo posib yo ki gen lèt sa a nan plas sa a (peze dapre frekans itilizasyon).",
   "how.title": "Sa ki chanje parapò ak yon rezolvè klasik",
   "how.copy": "Pa gen chan pou ranpli: ou rekopye pati w kaz pa kaz, ak yon sèl klik (gòch pou vèt, dwat pou jòn), epi lèt doub yo trete egzakteman tankou nan jwèt la. Ak klavye a, sou yon kaz: {green} vèt, {yellow} jòn, {grey} gri, epi kaz ki vin apre a.",
-  "how.green": "Yon kaz vèt bay lòt esè yo koulè: menm lèt la nan menm plas la vin vèt, epi yon esè ki gen li yon lòt kote sèlman resevwa l an jòn. Se sèlman kaz ki pou verifye yo, ki make ak yon ti pwen, ki ranpli; yon jòn ki dedui kenbe ti pwen li, paske li vèt si repons lan gen lèt la de fwa.",
+  "how.green": "Yon kaz vèt bay lòt esè yo koulè: menm lèt la nan menm plas la vin vèt, epi yon esè ki gen li yon lòt kote sèlman resevwa l an jòn. Se sèlman kaz ki pou verifye yo, ki make ak yon ti pwen, ak kaz ki poko antre yo ki ranpli; yon jòn ki dedui kenbe ti pwen li, paske li vèt si repons lan gen lèt la de fwa.",
   "how.yellow": "Yon kaz jòn bay koulè tou ak esè ki gen lèt la yon sèl fwa: jòn nan menm plas la; yon lòt kote, « jòn oswa vèt », yon ti wonn mwatye vèt, mwatye jòn, paske anyen poko di kilès nan de koulè yo li ye. Mo posib yo aksepte toude, jiskaske ou bay kaz la koulè li.",
+  "how.clear": "Apre « Efase koulè yo », kaz vid yo poko antre: yo pa elimine okenn mo, epi lis la bon depi premye koulè a. Lè se gri sèlman ki rete nan yon esè, ✓ (« Rès la gri ») konfime yo tout yon sèl kou.",
   "how.frequency": "Mo yo klase dapre frekans itilizasyon reyèl yo, pou solisyon ki pi pwobab la monte anwo.",
   "how.entropy": "Pwochen mo a chwazi pa antwopi: sa ki, an mwayèn, elimine plis kandida.",
   "how.languages": "Depi 4 rive 11 lèt, an {languages} (aksan yo pa konte, eksepte Ñ panyòl la). Navigatè sa a kenbe yon pati pou chak lang ak chak kantite lèt.",
@@ -60,6 +62,6 @@
   "msg.needLetters": "Fòk gen {n} lèt.",
   "msg.replace": "Tape lèt ranplasman an, oswa efase l.",
   "msg.newGame": "Nouvo pati. Tape premye mo w.",
-  "msg.coloursCleared": "Koulè yo efase, mo yo rete. Antre koulè pwochen griy la.",
+  "msg.coloursCleared": "Koulè yo efase, mo yo rete. Antre vèt ak jòn pwochen griy la, epi ✓ lè rès yon esè gri.",
   "msg.nothingToUndo": "Pa gen anyen pou anile."
 }

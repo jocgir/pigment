@@ -105,9 +105,33 @@ test('« yellow or green » tiles are kept, and one step undoes a yellow with th
   assert.deepEqual(s.rows, before);
 });
 
+test('tiles not entered are kept, and one step undoes « the rest is grey »', async () => {
+  const { clearColours, colourTile, restIsGrey } = await import('../shared/words.ts');
+  const s = load('fr');
+  s.rows = colourTile(clearColours([RAIES, { w: 'MAIRE', p: '00000' }, { w: 'TABLE', p: '00000' }, { w: 'PLAGE', p: '00000' }]), 0, 1, 1);
+  save(s);
+  assert.deepEqual(load('fr').rows, [{ w: 'RAIES', p: '01000', u: '50555' }, { w: 'MAIRE', p: '01000', u: '57555' }, { w: 'TABLE', p: '01000', u: '57555' }, { w: 'PLAGE', p: '00000', u: '55855' }]);
+  const before = structuredClone(s.rows);
+  remember(s);
+  s.rows = restIsGrey(s.rows, 3);
+  save(s);
+  assert.deepEqual(load('fr').rows[3], { w: 'PLAGE', p: '00000', u: '00800' });
+  assert.ok(undo(s));
+  assert.deepEqual(s.rows, before);
+  assert.equal(undo(s), false);
+});
+
+test('a game cleared before tiles could be not entered: its dotted tiles still count as grey', async () => {
+  const { candidates, parseDictionary } = await import('../shared/words.ts');
+  put('pigment:fr-5', { rows: [{ w: 'RAIES', p: '00000', u: '11111' }], cur: '' });
+  const { rows } = load('fr');
+  assert.deepEqual(rows, [{ w: 'RAIES', p: '00000', u: '11111' }]);
+  assert.deepEqual(candidates(parseDictionary('PLUIEBOTTY', '', 5, 2, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), rows, 0), [1]);
+});
+
 test('damaged data is ignored, and the valid games stay', () => {
   put('pigment:fr-6', { rows: [MAISON], cur: '' });
-  for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}']) {
+  for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}', '{"rows":[{"w":"RAIES","p":"00110","u":"00900"}]}']) {
     put('pigment', { words: 'fr', len: 5, exclude: null });
     store.set('pigment:fr-5', bad);
     const s = load('fr');

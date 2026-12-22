@@ -4,7 +4,7 @@ import { bindLangPickers } from 'descaps-common/ui';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
 import { certainTiles, type Colour } from '../../shared/feedback.ts';
-import { clearColours, colourTile, gameLetter, removeRow, type Flag, type Layout } from '../../shared/words.ts';
+import { clearColours, colourTile, gameLetter, removeRow, restIsGrey, type Flag, type Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, say } from './dom.ts';
 import { lang, onLang, setLang, tx, useLang } from './lang.ts';
@@ -82,6 +82,8 @@ function setTile(ri: number, i: number, v: Colour, next = false, keyboard = fals
 document.addEventListener('keydown', e => {
   const t = e.target as Element;
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  // A guess's buttons take their own Enter, which does not validate the word typed.
+  if (e.key === 'Enter' && t.closest?.('.acts button')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!, ti = +tile.dataset.i!;
@@ -106,6 +108,14 @@ document.addEventListener('click', e => {
   if (lay) { s.layout = lay.dataset.layout as Layout; save(s); renderBoard(s); return; }
   const del = t.closest<HTMLElement>('[data-del]');
   if (del) { remember(s); s.rows = removeRow(s.rows, +del.dataset.del!); changed(); return; }
+  const rest = t.closest<HTMLElement>('[data-rest]');
+  if (rest) {
+    const ri = +rest.dataset.rest!;
+    remember(s); s.rows = restIsGrey(s.rows, ri); say(''); changed();
+    // With the keyboard, on to the next guess to settle, else to this one's tiles.
+    if (me.detail === 0) (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
+    return;
+  }
   const typed = t.closest<HTMLElement>('.tile[data-c]');
   if (typed) { const i = +typed.dataset.c!; setPos(i < s.cur.length ? i : null); renderBoard(s); if (pos != null) say(tx('msg.replace')); return; }
   const tile = t.closest<HTMLElement>('.tile[data-r]');
