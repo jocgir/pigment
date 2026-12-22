@@ -19,7 +19,7 @@
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "descaps-common": "github:jocgir/descaps-common#switcher-outside",
+    "descaps-common": "github:jocgir/descaps-common#v2.2.0",
     "descaps-words": "github:jocgir/descaps-words#v1.0.0"
   }
 }
