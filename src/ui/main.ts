@@ -122,7 +122,7 @@ document.addEventListener('click', e => {
     const before = undo();
     if (!before) { say(tx('msg.nothingToUndo')); return; }
     const relang = before.words !== s.words;
-    s = before; setPos(null);
+    s = before; setPos(null); say('');
     if (relang) draw();
     changed(); return;
   }
