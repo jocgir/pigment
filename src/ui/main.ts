@@ -61,7 +61,7 @@ function commit(word: string): void {
           ? tx('msg.someCertain', { n })
           : tx('msg.howToColour', k),
   );
-  changed();
+  void changed();
 }
 
 function key(k: string): void {
@@ -107,7 +107,7 @@ function setTile(ri: number, i: number, v: Colour, next = false, keyboard = fals
   remember(s);
   s.rows = colourTile(s.rows, ri, i, v);
   const fi = next && i < r.w.length - 1 ? i + 1 : i;
-  changed().then(() => {
+  void changed().then(() => {
     const n = document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${fi}"]`);
     if (n && keyboard) n.focus();
     document.querySelector(`.tile[data-r="${ri}"][data-i="${i}"]`)?.classList.add('pop');
@@ -167,7 +167,7 @@ document.addEventListener('click', e => {
   if (del) {
     remember(s);
     s.rows = removeRow(s.rows, +del.dataset.del!);
-    changed();
+    void changed();
     return;
   }
   const rest = t.closest<HTMLElement>('[data-rest]');
@@ -176,7 +176,7 @@ document.addEventListener('click', e => {
     remember(s);
     s.rows = restIsGrey(s.rows, ri);
     say('');
-    changed();
+    void changed();
     // With the keyboard, on to the next guess to settle, else to this one's tiles.
     if (me.detail === 0)
       (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
@@ -224,7 +224,7 @@ document.addEventListener('click', e => {
     say('');
     if (s.words !== words) draw();
     else if (s.len !== len) $<HTMLSelectElement>('len').value = `${s.len}`;
-    changed();
+    void changed();
     return;
   }
   if (t.closest('#clear-colours')) {
@@ -232,7 +232,7 @@ document.addEventListener('click', e => {
     remember(s);
     s.rows = clearColours(s.rows);
     say(tx('msg.coloursCleared'));
-    changed();
+    void changed();
     return;
   }
   if (t.closest('#reset')) {
@@ -241,7 +241,7 @@ document.addEventListener('click', e => {
     s.cur = '';
     setPos(null);
     say(tx('msg.newGame'));
-    changed();
+    void changed();
   }
 });
 
@@ -249,7 +249,7 @@ document.addEventListener('change', e => {
   const t = e.target as HTMLInputElement;
   if (t.dataset.exclude) {
     s.exclude[t.dataset.exclude as Flag] = t.checked;
-    changed();
+    void changed();
     return;
   }
   switch (t.id) {
@@ -267,7 +267,7 @@ document.addEventListener('change', e => {
       show(s, s.words, +t.value);
       setPos(null);
       say('');
-      changed();
+      void changed();
       break;
     case 'words': {
       // The same length when the language has it, else its first.
@@ -276,7 +276,7 @@ document.addEventListener('change', e => {
       setPos(null);
       draw();
       say('');
-      changed();
+      void changed();
       break;
     }
   }
@@ -299,7 +299,7 @@ bindLangPickers(async l => {
 });
 await useLang(lang());
 draw();
-update(s);
+void update(s);
 // Installable: the service worker (dist/sw.js), the « new version » bar, the manifest in the page's language.
 const pwa = startPwa({ lang: lang(), name: 'Pigment', classes: { button: 'btn sm', secondary: 'btn ghost sm' } });
 onLang(l => pwa.setLang(l));
