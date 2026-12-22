@@ -3,6 +3,7 @@
 // by board.ts and results.ts.
 import { LANG_NAMES, formatList, type Lang } from 'descaps-common/i18n';
 import { langPicker } from 'descaps-common/ui';
+import { appSwitcher } from 'descaps-common/ui/apps';
 import type { Flag } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { esc } from './dom.ts';
@@ -12,6 +13,9 @@ import type { State } from './state.ts';
 
 /** The logo: three tiles, grey, yellow and green. Also the favicon and the home-screen icon (scripts/pwa.mjs). */
 export const LOGO = '<rect x="10" y="22" width="14" height="20" rx="3" fill="#9aa0a6"/><rect x="25" y="22" width="14" height="20" rx="3" fill="#e2b93b"/><rect x="40" y="22" width="14" height="20" rx="3" fill="#6aaa64"/>';
+
+/** The menu's icon: three tiles, drawn like the other apps' icons (24×24, currentColor). */
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="6" height="10" rx="1.5"/><rect x="9" y="7" width="6" height="10" rx="1.5"/><rect x="16" y="7" width="6" height="10" rx="1.5"/></svg>';
 
 /** A language of words, named in itself. */
 export const wordLangName = (l: string): string => LANG_NAMES[l as Lang] ?? l.toUpperCase();
@@ -32,7 +36,7 @@ export function frame(s: State): string {
   return `
 <header class="band">
   <div class="wrap">
-    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff" opacity=".14"/>${LOGO}</svg><div><h1>Pigment</h1><p>${h('layout.tagline')}</p></div></div>
+    <div class="brand">${appSwitcher({ name: 'Pigment', icon: ICON }, { lang: lang(), home: '#', className: 'logo', logo: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff" opacity=".14"/>${LOGO}</svg><span class="name">Pigment</span>` })}<p>${h('layout.tagline')}</p></div>
     <div class="ctl">
       <select id="words" aria-label="${h('controls.words')}">${langs.map(l => `<option value="${l}"${l === s.words ? ' selected' : ''}>${esc(wordLangName(l))}</option>`).join('')}</select>
       <select id="len" aria-label="${h('controls.length')}">${lengths.map(n => `<option value="${n}"${n === s.len ? ' selected' : ''}>${h('controls.lengthOption', { n })}</option>`).join('')}</select>

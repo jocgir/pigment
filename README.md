@@ -8,7 +8,7 @@ Copy your Wordle game tile by tile: Pigment lists the words still possible, most
 - **Ranked by real usage**: the likely answer comes first, with its estimated chance.
 - **The next word by entropy**: the one that, on average, rules out the most candidates (computed in a worker, off the page's thread).
 - **Kinds of words left out** for games that refuse them as answers: plurals, conjugated verbs, feminines (French) and proper nouns, as far as each language's dictionary knows them.
-- **No account, nothing sent**: the game stays in the browser (localStorage). Pigment uses the code shared by the descaps.ca apps ([descaps-common](https://github.com/jocgir/descaps-common): languages, language menu, installable app) but is not one of the signed-in apps: no account, no database, not in their app switcher.
+- **No account, nothing sent**: the game stays in the browser (localStorage). Pigment uses the code shared by the descaps.ca apps ([descaps-common](https://github.com/jocgir/descaps-common): languages, language menu, installable app, the app switcher on its logo) but is not one of the signed-in apps: no account, no database. Its logo opens the menu of the other apps; none of them lists Pigment.
 - **Installable** on a phone or a computer, and usable offline once opened.
 
 Pigment is free software ([AGPL-3.0](LICENSE)). The word lists come from [descaps-words](https://github.com/jocgir/descaps-words), with their own licences.

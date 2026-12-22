@@ -1,6 +1,7 @@
 // Entry point: draws the page in its language, then follows the game: typing, colouring tiles, options.
 // Every listener is on the document, so drawing the page again (another language) keeps them.
 import { bindLangPickers } from 'descaps-common/ui';
+import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
 import { certainTiles } from '../../shared/feedback.ts';
 import { gameLetter, type Flag, type Layout } from '../../shared/words.ts';
@@ -79,7 +80,7 @@ function setTile(ri: number, i: number, v: number, next = false, keyboard = fals
 
 document.addEventListener('keydown', e => {
   const t = e.target as Element;
-  if (t.closest?.('input,select,textarea,[data-lang-picker]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!, ti = +tile.dataset.i!;
@@ -152,6 +153,7 @@ let rt: ReturnType<typeof setTimeout> | undefined;
 addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renderBoard(s), 100); });
 
 // The language menu: the page is drawn again in the chosen language; the game stays as it is.
+bindAppSwitchers();
 bindLangPickers(async l => { await setLang(l); draw(); });
 await useLang(lang());
 draw();

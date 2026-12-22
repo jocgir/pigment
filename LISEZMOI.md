@@ -8,7 +8,7 @@ Recopiez votre partie de Wordle case par case : Pigment liste les mots encore po
 - **Classés par usage réel** : la solution probable vient en tête, avec sa chance estimée.
 - **Le prochain mot par entropie** : celui qui, en moyenne, élimine le plus de candidats (calculé dans un worker, hors du fil de la page).
 - **Des sortes de mots à exclure** pour les jeux qui n'en prennent pas comme solution : pluriels, verbes conjugués, féminins (français) et noms propres, autant que le dictionnaire de chaque langue les connaît.
-- **Sans compte, rien n'est envoyé** : la partie reste dans le navigateur (localStorage). Pigment utilise le code commun des apps de descaps.ca ([descaps-common](https://github.com/jocgir/descaps-common) : langues, menu des langues, app installable), mais n'est pas l'une des apps avec connexion : ni compte, ni base de données, ni place dans leur sélecteur d'apps.
+- **Sans compte, rien n'est envoyé** : la partie reste dans le navigateur (localStorage). Pigment utilise le code commun des apps de descaps.ca ([descaps-common](https://github.com/jocgir/descaps-common) : langues, menu des langues, app installable, sélecteur d'apps sur son logo), mais n'est pas l'une des apps avec connexion : ni compte, ni base de données. Son logo ouvre le menu des autres apps ; aucune d'elles ne liste Pigment.
 - **Installable** sur un téléphone ou un ordinateur, et utilisable hors ligne une fois ouverte.
 
 Pigment est un logiciel libre ([AGPL-3.0](LICENSE)). Les listes de mots viennent de [descaps-words](https://github.com/jocgir/descaps-words), avec leurs propres licences.
