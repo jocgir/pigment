@@ -79,6 +79,11 @@ export interface Row {
   u?: string;
 }
 
+/** The same words without their colours: every tile grey and still to check, for the next board of a multi-board game. */
+export function clearColours(rows: readonly Row[]): Row[] {
+  return rows.map(({ w }) => ({ w, p: '0'.repeat(w.length), u: '1'.repeat(w.length) }));
+}
+
 /** The indexes of the words that fit every row and none of the excluded flags. */
 export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
   const out: number[] = [];

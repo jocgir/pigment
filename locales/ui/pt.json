@@ -6,6 +6,7 @@
   "controls.length": "Número de letras",
   "controls.lengthOption": "{n} letras",
   "controls.undo": "Desfazer",
+  "controls.clearColours": "Limpar cores",
   "controls.reset": "Limpar tudo",
   "play.hint": "Digite uma palavra e confirme com Enter; para corrigir uma letra, clique nela e digite de novo. Depois clique na metade esquerda de um quadrado para verde, na metade direita para amarelo; clique de novo no mesmo lugar para voltar ao cinza.",
   "play.keyboard": "Teclado",
@@ -58,5 +59,6 @@
   "msg.needLetters": "São necessárias {n} letras.",
   "msg.replace": "Digite a letra de substituição, ou apague-a.",
   "msg.newGame": "Novo jogo. Digite sua primeira palavra.",
+  "msg.coloursCleared": "Cores apagadas, palavras mantidas. Informe as cores do próximo tabuleiro.",
   "msg.nothingToUndo": "Nada para desfazer."
 }

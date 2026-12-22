@@ -6,6 +6,7 @@
   "controls.length": "Anzahl der Buchstaben",
   "controls.lengthOption": "{n} Buchstaben",
   "controls.undo": "Rückgängig",
+  "controls.clearColours": "Farben löschen",
   "controls.reset": "Alles löschen",
   "play.hint": "Tippe ein Wort und bestätige mit Enter; um einen Buchstaben zu korrigieren, klicke ihn an und tippe ihn neu. Klicke dann auf die linke Hälfte eines Feldes für Grün, auf die rechte Hälfte für Gelb; klicke erneut an dieselbe Stelle, um zu Grau zurückzukehren.",
   "play.keyboard": "Tastatur",
@@ -58,5 +59,6 @@
   "msg.needLetters": "Es werden {n} Buchstaben benötigt.",
   "msg.replace": "Tippe den Ersatzbuchstaben oder lösche ihn.",
   "msg.newGame": "Neues Spiel. Tippe dein erstes Wort.",
+  "msg.coloursCleared": "Farben gelöscht, Wörter behalten. Gib die Farben des nächsten Spielfelds ein.",
   "msg.nothingToUndo": "Nichts rückgängig zu machen."
 }

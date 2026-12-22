@@ -6,6 +6,7 @@
   "controls.length": "Nombre de lettres",
   "controls.lengthOption": "{n} lettres",
   "controls.undo": "Annuler",
+  "controls.clearColours": "Effacer les couleurs",
   "controls.reset": "Tout effacer",
   "play.hint": "Tapez un mot et validez avec Entrée ; pour corriger une lettre, cliquez-la et retapez. Cliquez ensuite la moitié gauche d'une case pour le vert, la moitié droite pour le jaune ; recliquez au même endroit pour revenir au gris.",
   "play.keyboard": "Clavier",
@@ -58,5 +59,6 @@
   "msg.needLetters": "Il faut {n} lettres.",
   "msg.replace": "Tapez la lettre de remplacement, ou effacez-la.",
   "msg.newGame": "Nouvelle partie. Tapez votre premier mot.",
+  "msg.coloursCleared": "Couleurs effacées, mots gardés. Saisissez les couleurs de la grille suivante.",
   "msg.nothingToUndo": "Rien à annuler."
 }

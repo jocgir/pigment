@@ -6,6 +6,7 @@
   "controls.length": "Number of letters",
   "controls.lengthOption": "{n} letters",
   "controls.undo": "Undo",
+  "controls.clearColours": "Clear colours",
   "controls.reset": "Clear all",
   "play.hint": "Type a word and press Enter; to fix a letter, click it and type again. Then click the left half of a tile for green, the right half for yellow; click the same spot again to go back to grey.",
   "play.keyboard": "Keyboard",
@@ -58,5 +59,6 @@
   "msg.needLetters": "{n} letters are needed.",
   "msg.replace": "Type the replacement letter, or delete it.",
   "msg.newGame": "New game. Type your first word.",
+  "msg.coloursCleared": "Colours cleared, words kept. Enter the colours of the next board.",
   "msg.nothingToUndo": "Nothing to undo."
 }

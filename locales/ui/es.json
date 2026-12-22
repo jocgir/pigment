@@ -6,6 +6,7 @@
   "controls.length": "Número de letras",
   "controls.lengthOption": "{n} letras",
   "controls.undo": "Deshacer",
+  "controls.clearColours": "Borrar colores",
   "controls.reset": "Borrar todo",
   "play.hint": "Escribe una palabra y confirma con Intro; para corregir una letra, haz clic en ella y vuelve a escribirla. Luego haz clic en la mitad izquierda de una casilla para el verde, en la mitad derecha para el amarillo; vuelve a hacer clic en el mismo sitio para volver al gris.",
   "play.keyboard": "Teclado",
@@ -58,5 +59,6 @@
   "msg.needLetters": "Hacen falta {n} letras.",
   "msg.replace": "Escribe la letra de reemplazo, o bórrala.",
   "msg.newGame": "Nueva partida. Escribe tu primera palabra.",
+  "msg.coloursCleared": "Colores borrados, palabras conservadas. Introduce los colores del siguiente tablero.",
   "msg.nothingToUndo": "Nada que deshacer."
 }

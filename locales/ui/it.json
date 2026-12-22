@@ -6,6 +6,7 @@
   "controls.length": "Numero di lettere",
   "controls.lengthOption": "{n} lettere",
   "controls.undo": "Annulla",
+  "controls.clearColours": "Cancella colori",
   "controls.reset": "Cancella tutto",
   "play.hint": "Digita una parola e conferma con Invio; per correggere una lettera, cliccala e riscrivila. Poi clicca la metà sinistra di una casella per il verde, la metà destra per il giallo; clicca di nuovo nello stesso punto per tornare al grigio.",
   "play.keyboard": "Tastiera",
@@ -58,5 +59,6 @@
   "msg.needLetters": "Servono {n} lettere.",
   "msg.replace": "Digita la lettera sostitutiva, oppure cancellala.",
   "msg.newGame": "Nuova partita. Digita la tua prima parola.",
+  "msg.coloursCleared": "Colori cancellati, parole conservate. Inserisci i colori della griglia successiva.",
   "msg.nothingToUndo": "Niente da annullare."
 }

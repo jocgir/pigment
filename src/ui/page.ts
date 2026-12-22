@@ -41,6 +41,7 @@ export function frame(s: State): string {
       <select id="words" aria-label="${h('controls.words')}">${langs.map(l => `<option value="${l}"${l === s.words ? ' selected' : ''}>${esc(wordLangName(l))}</option>`).join('')}</select>
       <select id="len" aria-label="${h('controls.length')}">${lengths.map(n => `<option value="${n}"${n === s.len ? ' selected' : ''}>${h('controls.lengthOption', { n })}</option>`).join('')}</select>
       <button class="btn" id="undo">${h('controls.undo')}</button>
+      <button class="btn" id="clear-colours">${h('controls.clearColours')}</button>
       <button class="btn" id="reset">${h('controls.reset')}</button>
       ${langPicker(lang(), { label: tx('layout.language'), className: 'lang' })}
     </div>

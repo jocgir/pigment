@@ -6,6 +6,7 @@
   "controls.length": "Kantite lèt",
   "controls.lengthOption": "{n} lèt",
   "controls.undo": "Anile",
+  "controls.clearColours": "Efase koulè yo",
   "controls.reset": "Efase tout",
   "play.hint": "Tape yon mo epi valide ak Antre; pou korije yon lèt, klike sou li epi retape l. Apre sa, klike sou mwatye gòch yon kaz pou vèt, mwatye dwat la pou jòn; reklike menm kote a pou retounen nan gri.",
   "play.keyboard": "Klavye",
@@ -58,5 +59,6 @@
   "msg.needLetters": "Fòk gen {n} lèt.",
   "msg.replace": "Tape lèt ranplasman an, oswa efase l.",
   "msg.newGame": "Nouvo pati. Tape premye mo w.",
+  "msg.coloursCleared": "Koulè yo efase, mo yo rete. Antre koulè pwochen griy la.",
   "msg.nothingToUndo": "Pa gen anyen pou anile."
 }

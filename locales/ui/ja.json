@@ -6,6 +6,7 @@
   "controls.length": "文字数",
   "controls.lengthOption": "{n} 文字",
   "controls.undo": "元に戻す",
+  "controls.clearColours": "色を消去",
   "controls.reset": "すべて消去",
   "play.hint": "単語を入力して Enter で確定します。文字を直すには、その文字をクリックして入力し直してください。次に、マスの左半分をクリックすると緑、右半分をクリックすると黄色になります。同じ場所をもう一度クリックすると灰色に戻ります。",
   "play.keyboard": "キーボード",
@@ -58,5 +59,6 @@
   "msg.needLetters": "{n} 文字必要です。",
   "msg.replace": "置き換える文字を入力するか、削除してください。",
   "msg.newGame": "新しいゲーム。最初の単語を入力してください。",
+  "msg.coloursCleared": "色を消去し、単語は残しました。次の盤面の色を入力してください。",
   "msg.nothingToUndo": "元に戻す操作はありません。"
 }
