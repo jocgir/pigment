@@ -93,6 +93,18 @@ test('the deduced tiles are kept, one step undoes a green with them, and games s
   assert.deepEqual(s.rows, before);
 });
 
+test('« yellow or green » tiles are kept, and one step undoes a yellow with them', async () => {
+  const { colourTile } = await import('../shared/words.ts');
+  const s = load('fr'), before = ['PLUIE', 'CRANE', 'MERCI'].map(w => ({ w, p: '00000', u: '11111' }));
+  s.rows = before;
+  remember(s);
+  s.rows = colourTile(s.rows, 0, 4, 1);
+  save(s);
+  assert.deepEqual(load('fr').rows, [{ w: 'PLUIE', p: '00001', u: '11110' }, { w: 'CRANE', p: '00001', u: '11113' }, { w: 'MERCI', p: '00000', u: '14111' }]);
+  assert.ok(undo(s));
+  assert.deepEqual(s.rows, before);
+});
+
 test('damaged data is ignored, and the valid games stay', () => {
   put('pigment:fr-6', { rows: [MAISON], cur: '' });
   for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}']) {

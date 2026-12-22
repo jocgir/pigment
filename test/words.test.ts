@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { feedback, certainTiles } from '../shared/feedback.ts';
-import { candidates, clearColours, colourTile, excludedFlags, gameLetter, listFilter, parseDictionary, removeRow, toCheck, FLAGS, type Row, type WordLang } from '../shared/words.ts';
+import { candidates, clearColours, colourTile, excludedFlags, gameLetter, listFilter, parseDictionary, removeRow, toCheck, yellowOrGreen, FLAGS, type Row, type WordLang } from '../shared/words.ts';
 import { scoreGuesses } from '../shared/entropy.ts';
 
 test('colours: greens first, then yellows while the answer has letters left', () => {
@@ -28,9 +28,10 @@ test('colours cleared: the words stay, every tile is grey and to check, the rows
   assert.deepEqual(clearColours([]), []);
 });
 
-// The words with every tile to check, as after « Clear colours »; and a board as text: colours, then « . » for a dot.
+// The words with every tile to check, as after « Clear colours »; and a board as text: colours, then « . » for a dot,
+// and « ? » for « yellow or green ».
 const blank = (...words: string[]): Row[] => clearColours(words.map(w => ({ w, p: '' })));
-const shown = (rows: Row[]): string[] => rows.map(r => [...r.p].map((c, i) => c + (toCheck(r, i) ? '.' : '')).join(''));
+const shown = (rows: Row[]): string[] => rows.map(r => [...r.p].map((c, i) => (yellowOrGreen(r, i) ? '?' : c + (toCheck(r, i) ? '.' : ''))).join(''));
 
 test('a green tile: the same letter is green in the same place, without a dot, and yellow elsewhere, with one', () => {
   const rows = blank('PLUIE', 'CRANE', 'MERCI', 'SOLOS');
@@ -44,10 +45,47 @@ test('a green tile and doubled letters: the leftmost is yellow; none when the gu
   assert.deepEqual(shown(colourTile(blank('MELEE'), 0, 4, 2)), ['0.0.0.0.2'], 'nor in the guess being coloured');
 });
 
-test('yellow and grey tiles deduce nothing', () => {
-  for (const colour of [0, 1] as const) {
-    assert.deepEqual(shown(colourTile(blank('PLUIE', 'CRANE', 'MERCI'), 0, 4, colour)), [`0.0.0.0.${colour}`, '0.0.0.0.0.', '0.0.0.0.0.']);
-  }
+test('a grey tile deduces nothing', () => {
+  assert.deepEqual(shown(colourTile(blank('PLUIE', 'CRANE', 'MERCI'), 0, 4, 0)), ['0.0.0.0.0', '0.0.0.0.0.', '0.0.0.0.0.']);
+});
+
+test('a yellow tile: the same letter is yellow in the same place, without a dot, and « yellow or green » elsewhere', () => {
+  const rows = blank('PLUIE', 'CRANE', 'MERCI', 'SOLOS');
+  assert.deepEqual(shown(colourTile(rows, 0, 4, 1)), ['0.0.0.0.1', '0.0.0.0.1', '0.?0.0.0.', '0.0.0.0.0.']);
+  assert.deepEqual(rows, blank('PLUIE', 'CRANE', 'MERCI', 'SOLOS'), 'the rows given are untouched');
+});
+
+test('a yellow tile leaves a guess that has the letter several times, in the same place or not', () => {
+  assert.deepEqual(shown(colourTile(blank('PLUIE', 'EVENT', 'ELEVE', 'MELEE'), 0, 4, 1)), ['0.0.0.0.1', '0.0.0.0.0.', '0.0.0.0.0.', '0.0.0.0.0.']);
+  assert.deepEqual(shown(colourTile(blank('MELEE'), 0, 4, 1)), ['0.0.0.0.1'], 'nor the guess being coloured');
+});
+
+test('two yellows combine: a guess with the letter in either place is yellow; taking one off leaves what the other says', () => {
+  const one = colourTile(blank('PLUIE', 'MERCI', 'TERRA', 'OPERA'), 0, 4, 1);
+  assert.deepEqual(shown(one), ['0.0.0.0.1', '0.?0.0.0.', '0.?0.0.0.', '0.0.?0.0.']);
+  const two = colourTile(one, 1, 1, 1);
+  assert.deepEqual(shown(two), ['0.0.0.0.1', '0.10.0.0.', '0.10.0.0.', '0.0.?0.0.']);
+  assert.deepEqual(shown(colourTile(two, 0, 4, 0)), ['0.0.0.0.0', '0.10.0.0.', '0.10.0.0.', '0.0.?0.0.']);
+  assert.deepEqual(shown(colourTile(two, 1, 1, 0)), ['0.0.0.0.1', '0.00.0.0.', '0.?0.0.0.', '0.0.?0.0.']);
+});
+
+test('a green wins over « yellow or green »; its yellow is certain where the letter is known to be yellow', () => {
+  const yellow = colourTile(blank('PLUIE', 'MERCI', 'TERRA', 'OPERA', 'CRANE'), 0, 4, 1);
+  // The « yellow or green » tile set green: same place green, elsewhere yellow, with its dot only where it may be green.
+  const both = colourTile(yellow, 1, 1, 2);
+  assert.deepEqual(shown(both), ['0.0.0.0.1', '0.20.0.0.', '0.20.0.0.', '0.0.1.0.0.', '0.0.0.0.1']);
+  assert.deepEqual(shown(colourTile(both, 1, 1, 0)), ['0.0.0.0.1', '0.00.0.0.', '0.?0.0.0.', '0.0.?0.0.', '0.0.0.0.1'], 'the green taken off: what the yellow says');
+  assert.deepEqual(shown(colourTile(both, 0, 4, 0)), ['0.0.0.0.0', '0.20.0.0.', '0.20.0.0.', '0.0.1.0.0.', '0.0.0.0.1.'], 'the yellow taken off: a dot again');
+  // The same in a guess that has the letter twice, neither in the green's place.
+  assert.deepEqual(shown(colourTile(colourTile(blank('EPAIS', 'MERCI', 'EVENT'), 0, 0, 1), 1, 1, 2)), ['10.0.0.0.', '0.20.0.0.', '10.0.0.0.']);
+});
+
+test('a yellow tile leaves the colours set by the player, and the certain ones; one it filled in and the player sets is theirs', () => {
+  const rows: Row[] = [{ w: 'PLUIE', p: '00000', u: '11111' }, { w: 'CRANE', p: '00000', u: '11110' }, { w: 'MERCI', p: '02000', u: '10111' }, { w: 'TABLE', p: '00000' }];
+  assert.deepEqual(shown(colourTile([rows[0], rows[1], rows[3]], 0, 4, 1)), ['0.0.0.0.1', '0.0.0.0.0', '00000']);
+  assert.deepEqual(shown(colourTile(rows, 0, 4, 1)), ['0.0.0.0.1', '0.0.0.0.0', '0.20.0.0.', '00000']);
+  const set = colourTile(colourTile(blank('PLUIE', 'MERCI', 'TERRA'), 0, 4, 1), 1, 1, 0);
+  assert.deepEqual(shown(colourTile(set, 0, 4, 0)), ['0.0.0.0.0', '0.00.0.0.', '0.0.0.0.0.']);
 });
 
 test('a green tile leaves the colours set by the player, and the certain ones', () => {
@@ -59,9 +97,9 @@ test('a green tile leaves the colours set by the player, and the certain ones', 
 
 test('a green taken off or changed: what came from it alone is to check again', () => {
   const start = blank('PLUIE', 'CRANE', 'MERCI'), green = colourTile(start, 0, 4, 2);
-  for (const colour of [0, 1] as const) {
-    assert.deepEqual(shown(colourTile(green, 0, 4, colour)), [`0.0.0.0.${colour}`, '0.0.0.0.0.', '0.0.0.0.0.']);
-  }
+  assert.deepEqual(shown(colourTile(green, 0, 4, 0)), ['0.0.0.0.0', '0.0.0.0.0.', '0.0.0.0.0.']);
+  assert.deepEqual(shown(colourTile(green, 0, 4, 1)), ['0.0.0.0.1', '0.0.0.0.1', '0.?0.0.0.'], 'changed to yellow: what a yellow says');
+  assert.deepEqual(colourTile(colourTile(start, 0, 4, 1), 0, 4, 2), green, 'and back');
   // A deduced tile the player sets is theirs: it stays, and a green among them holds the others.
   assert.deepEqual(shown(colourTile(colourTile(green, 2, 1, 0), 0, 4, 0)), ['0.0.0.0.0', '0.0.0.0.0.', '0.00.0.0.']);
   assert.deepEqual(shown(colourTile(colourTile(green, 1, 4, 2), 0, 4, 0)), ['0.0.0.0.0', '0.0.0.0.2', '0.1.0.0.0.']);
@@ -83,6 +121,13 @@ test('a guess removed takes back what came from its green tiles alone', () => {
   const rows = colourTile(blank('PLUIE', 'CRANE', 'MERCI'), 0, 4, 2);
   assert.deepEqual(removeRow(rows, 0), blank('CRANE', 'MERCI'));
   assert.deepEqual(shown(removeRow(rows, 1)), ['0.0.0.0.2', '0.1.0.0.0.']);
+});
+
+test('a guess removed takes back what came from its yellow tiles alone', () => {
+  const rows = colourTile(blank('PLUIE', 'CRANE', 'MERCI', 'TERRA'), 0, 4, 1);
+  assert.deepEqual(removeRow(rows, 0), blank('CRANE', 'MERCI', 'TERRA'));
+  assert.deepEqual(removeRow(rows, 1), [rows[0], rows[2], rows[3]], 'a deduced tile tells nothing itself');
+  assert.deepEqual(shown(removeRow(colourTile(rows, 2, 1, 1), 0)), ['0.0.0.0.?', '0.10.0.0.', '0.10.0.0.']);
 });
 
 test('what a green tells is always true of the answer: a green is green, a yellow is yellow or green', () => {
@@ -116,6 +161,14 @@ test('candidates: the rows played and the kinds of words left out', () => {
   assert.deepEqual(candidates(d, [], 0), [0, 1, 2, 3]);
   assert.deepEqual(candidates(d, [], excludedFlags(es, { proper: true })), [0, 1]);
   assert.deepEqual(candidates(d, [{ w: 'CASAS', p: feedback('CASAS', 'TEXAS') }], 0), [2]);
+});
+
+test('candidates: a « yellow or green » tile accepts both, never grey', () => {
+  const d = parseDictionary('MERCITERRAPLUIEOPERASOLOS', '', 5, 5, LETTERS), row = { w: 'MERCI', p: '00000' };
+  const fit = (r: Row): string[] => candidates(d, [r], 0).map(i => d.words[i]);
+  assert.deepEqual(fit({ ...row, u: '01000' }), ['SOLOS'], 'to check counts as grey');
+  assert.deepEqual(fit({ w: 'XEXXX', p: '00000', u: '04000' }), ['MERCI', 'TERRA', 'PLUIE', 'OPERA']);
+  assert.deepEqual(fit({ w: 'XEXXI', p: '00002', u: '04000' }), ['MERCI'], 'the other tiles count as before');
 });
 
 test("the list's filter: letters, patterns, letters left out", () => {

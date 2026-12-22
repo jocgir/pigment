@@ -7,6 +7,7 @@ Copy your Wordle game tile by tile: Pigment lists the words still possible, most
 - **No fields to fill in**: type a word, then click the left half of a tile for green, the right half for yellow. Doubled letters are handled exactly as in the game. When a suggested word is added, the colours that are already certain are filled in.
 - **Several boards at once** (Dordle, Quordle…): « Clear colours » keeps the guesses and removes their colours, to enter those of the next board on the same words.
 - **A green tile fills in the other guesses**: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check (a small dot) are filled in, and taking the green off takes back what came from it.
+- **So does a yellow tile**, in the guesses that have the letter only once: yellow in the same place, « yellow or green » elsewhere (a badge half green, half yellow). The possible words accept both colours for such a tile, until it gets its own.
 - **Ranked by real usage**: the likely answer comes first, with its estimated chance.
 - **The next word by entropy**: the one that, on average, rules out the most candidates (computed in a worker, off the page's thread).
 - **Kinds of words left out** for games that refuse them as answers: plurals, conjugated verbs, feminines (French) and proper nouns, as far as each language's dictionary knows them.
@@ -20,7 +21,7 @@ Pigment is free software ([AGPL-3.0](LICENSE)). The word lists come from [descap
 
 - `src/ui/`: the page, in TypeScript, bundled by esbuild into `public/app.js`:
   `main.ts` (entry point, every listener), `page.ts` (the frame, drawn again when the language changes), `board.ts` (the board and the keyboard), `results.ts` (the count, the suggestions, the list, the letter map), `state.ts` (the games, one per language and length, kept in this browser, and undo), `dictionaries.ts` (loading the words), `lang.ts` (the page's language), `worker.ts` (the worker that scores the guesses), `dom.ts`;
-- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, what a green tile tells of the other guesses, the list's filter), `langs.ts` (how each language of words is played: its keyboard, its examples), `entropy.ts` (scoring guesses);
+- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, what a green or yellow tile tells of the other guesses, the list's filter), `langs.ts` (how each language of words is played: its keyboard, its examples), `entropy.ts` (scoring guesses);
 - `locales/ui/<lang>.json`: every sentence of the page, in ICU MessageFormat; French is the source;
 - `public/`: `index.html`, `style.css`, the icons; `dict/` is copied there from descaps-words by the build;
 - `scripts/`: `build.mjs` (dist/ for deployment), `build-ui.mjs` (the bundle, and the dictionaries), `pwa.mjs` (the installable app);
@@ -44,7 +45,7 @@ npm run typecheck
 npm test
 ```
 
-They check the game's colours (doubled letters), the certain tiles, the colours cleared, the tiles deduced from a green one, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
+They check the game's colours (doubled letters), the certain tiles, the colours cleared, the tiles deduced from a green or yellow one (also against real answers from the dictionaries), the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
 
 ## Deploy
 
