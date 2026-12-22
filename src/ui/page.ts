@@ -12,20 +12,32 @@ import { tileKeys } from './board.ts';
 import type { State } from './state.ts';
 
 /** The logo: three tiles, grey, yellow and green. Also the favicon and the home-screen icon (scripts/pwa.mjs). */
-export const LOGO = '<rect x="10" y="22" width="14" height="20" rx="3" fill="#9aa0a6"/><rect x="25" y="22" width="14" height="20" rx="3" fill="#e2b93b"/><rect x="40" y="22" width="14" height="20" rx="3" fill="#6aaa64"/>';
+export const LOGO =
+  '<rect x="10" y="22" width="14" height="20" rx="3" fill="#9aa0a6"/><rect x="25" y="22" width="14" height="20" rx="3" fill="#e2b93b"/><rect x="40" y="22" width="14" height="20" rx="3" fill="#6aaa64"/>';
 
 /** The menu's icon: three tiles, drawn like the other apps' icons (24×24, currentColor). */
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="6" height="10" rx="1.5"/><rect x="9" y="7" width="6" height="10" rx="1.5"/><rect x="16" y="7" width="6" height="10" rx="1.5"/></svg>';
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="6" height="10" rx="1.5"/><rect x="9" y="7" width="6" height="10" rx="1.5"/><rect x="16" y="7" width="6" height="10" rx="1.5"/></svg>';
 
 /** A language of words, named in itself. */
 export const wordLangName = (l: string): string => LANG_NAMES[l as Lang] ?? l.toUpperCase();
 
-const OPTION_KEYS = { feminine: 'options.feminine', plural: 'options.plural', conjugated: 'options.conjugated', proper: 'options.proper' } as const;
+const OPTION_KEYS = {
+  feminine: 'options.feminine',
+  plural: 'options.plural',
+  conjugated: 'options.conjugated',
+  proper: 'options.proper',
+} as const;
 
 /** The options to leave out kinds of words: only those the language's dictionary knows. */
 export function exclusions(s: State): string {
   const wl = WORD_LANGS[s.words];
-  return wl.flags.map((f: Flag) => `<label class="opt"><input type="checkbox" data-exclude="${f}"${s.exclude[f] ? ' checked' : ''}> ${h(OPTION_KEYS[f], { examples: wl.examples[f] ?? '' })}</label>`).join('');
+  return wl.flags
+    .map(
+      (f: Flag) =>
+        `<label class="opt"><input type="checkbox" data-exclude="${f}"${s.exclude[f] ? ' checked' : ''}> ${h(OPTION_KEYS[f], { examples: wl.examples[f] ?? '' })}</label>`,
+    )
+    .join('');
 }
 
 export function frame(s: State): string {

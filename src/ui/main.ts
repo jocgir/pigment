@@ -30,39 +30,74 @@ function draw(): void {
   render(s);
 }
 /** After a change to the word being typed: saved, and the board drawn. */
-const typed = (): void => { save(s); renderBoard(s); };
+const typed = (): void => {
+  save(s);
+  renderBoard(s);
+};
 /** After a change to the game: saved, the board drawn, the results worked out again. */
-const changed = (): Promise<void> => { save(s); renderBoard(s); return update(s); };
+const changed = (): Promise<void> => {
+  save(s);
+  renderBoard(s);
+  return update(s);
+};
 
 // Adding a word: the tiles that every possible word colours the same way are filled in; the others are left to check.
 function commit(word: string): void {
   const d = current();
   remember(s);
-  const sure = d && d.words[0]?.length === s.len ? certainTiles(word, candidateWords()) : { pattern: '0'.repeat(s.len), unsure: '1'.repeat(s.len) };
+  const sure =
+    d && d.words[0]?.length === s.len ? certainTiles(word, candidateWords()) : { pattern: '0'.repeat(s.len), unsure: '1'.repeat(s.len) };
   s.rows.push({ w: word, p: sure.pattern, u: sure.unsure });
-  s.cur = ''; setPos(null);
-  const n = [...sure.unsure].filter(c => c === '0').length, k = tileKeys();
-  say(d && !d.set.has(word) ? tx('msg.notInDictionary', { word })
-    : n === s.len ? tx('msg.allCertain')
-    : n ? tx('msg.someCertain', { n })
-    : tx('msg.howToColour', k));
+  s.cur = '';
+  setPos(null);
+  const n = [...sure.unsure].filter(c => c === '0').length,
+    k = tileKeys();
+  say(
+    d && !d.set.has(word)
+      ? tx('msg.notInDictionary', { word })
+      : n === s.len
+        ? tx('msg.allCertain')
+        : n
+          ? tx('msg.someCertain', { n })
+          : tx('msg.howToColour', k),
+  );
   changed();
 }
 
 function key(k: string): void {
-  const L = s.len, c = s.cur;
+  const L = s.len,
+    c = s.cur;
   if (k === 'Enter') {
-    if (c.length !== L) { say(tx('msg.needLetters', { n: L })); return; }
-    commit(c); return;
+    if (c.length !== L) {
+      say(tx('msg.needLetters', { n: L }));
+      return;
+    }
+    commit(c);
+    return;
   }
-  if (k === 'Backspace') { s.cur = pos != null ? c.slice(0, pos) + c.slice(pos + 1) : c.slice(0, -1); typed(); return; }
-  if (k === 'ArrowLeft') { setPos(Math.max(0, (pos ?? c.length) - 1)); renderBoard(s); return; }
-  if (k === 'ArrowRight') { setPos(pos == null || pos + 1 >= c.length ? null : pos + 1); renderBoard(s); return; }
+  if (k === 'Backspace') {
+    s.cur = pos != null ? c.slice(0, pos) + c.slice(pos + 1) : c.slice(0, -1);
+    typed();
+    return;
+  }
+  if (k === 'ArrowLeft') {
+    setPos(Math.max(0, (pos ?? c.length) - 1));
+    renderBoard(s);
+    return;
+  }
+  if (k === 'ArrowRight') {
+    setPos(pos == null || pos + 1 >= c.length ? null : pos + 1);
+    renderBoard(s);
+    return;
+  }
   const letter = gameLetter(k, WORD_LANGS[s.words].letters);
   if (!letter) return;
-  if (pos != null) { s.cur = c.slice(0, pos) + letter + c.slice(pos + 1); setPos(pos + 1 >= s.cur.length ? null : pos + 1); }
-  else if (c.length < L) s.cur += letter;
-  typed(); say('');
+  if (pos != null) {
+    s.cur = c.slice(0, pos) + letter + c.slice(pos + 1);
+    setPos(pos + 1 >= s.cur.length ? null : pos + 1);
+  } else if (c.length < L) s.cur += letter;
+  typed();
+  say('');
 }
 
 /** Sets a tile's colour, and what it tells of the other guesses; `next` moves to the following tile, `keyboard` keeps the focus on the board. */
@@ -86,89 +121,182 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && t.closest?.('.acts button')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
-    const ri = +tile.dataset.r!, ti = +tile.dataset.i!;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTile(ri, ti, (+s.rows[ri].p[ti] + 1) % 3 as Colour, false, true); return; }
+    const ri = +tile.dataset.r!,
+      ti = +tile.dataset.i!;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setTile(ri, ti, ((+s.rows[ri].p[ti] + 1) % 3) as Colour, false, true);
+      return;
+    }
     const colour = colourOfKey(e.key);
-    if (colour != null) { e.preventDefault(); setTile(ri, ti, colour, true, true); return; }
+    if (colour != null) {
+      e.preventDefault();
+      setTile(ri, ti, colour, true, true);
+      return;
+    }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${ti + (e.key === 'ArrowRight' ? 1 : -1)}"]`)?.focus();
       return;
     }
   }
-  if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); key(e.key); return; }
+  if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    key(e.key);
+    return;
+  }
   if (e.key.length === 1) key(e.key);
 });
 
 document.addEventListener('click', e => {
-  const t = e.target as Element, me = e as MouseEvent;
+  const t = e.target as Element,
+    me = e as MouseEvent;
   const k = t.closest<HTMLElement>('#kb button');
-  if (k) { key(k.dataset.k!); return; }
+  if (k) {
+    key(k.dataset.k!);
+    return;
+  }
   const lay = t.closest<HTMLElement>('#lay button');
-  if (lay) { s.layout = lay.dataset.layout as Layout; save(s); renderBoard(s); return; }
+  if (lay) {
+    s.layout = lay.dataset.layout as Layout;
+    save(s);
+    renderBoard(s);
+    return;
+  }
   const del = t.closest<HTMLElement>('[data-del]');
-  if (del) { remember(s); s.rows = removeRow(s.rows, +del.dataset.del!); changed(); return; }
+  if (del) {
+    remember(s);
+    s.rows = removeRow(s.rows, +del.dataset.del!);
+    changed();
+    return;
+  }
   const rest = t.closest<HTMLElement>('[data-rest]');
   if (rest) {
     const ri = +rest.dataset.rest!;
-    remember(s); s.rows = restIsGrey(s.rows, ri); say(''); changed();
+    remember(s);
+    s.rows = restIsGrey(s.rows, ri);
+    say('');
+    changed();
     // With the keyboard, on to the next guess to settle, else to this one's tiles.
-    if (me.detail === 0) (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
+    if (me.detail === 0)
+      (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
     return;
   }
   const typed = t.closest<HTMLElement>('.tile[data-c]');
-  if (typed) { const i = +typed.dataset.c!; setPos(i < s.cur.length ? i : null); renderBoard(s); if (pos != null) say(tx('msg.replace')); return; }
+  if (typed) {
+    const i = +typed.dataset.c!;
+    setPos(i < s.cur.length ? i : null);
+    renderBoard(s);
+    if (pos != null) say(tx('msg.replace'));
+    return;
+  }
   const tile = t.closest<HTMLElement>('.tile[data-r]');
   if (tile) {
-    const ri = +tile.dataset.r!, i = +tile.dataset.i!, cur = +s.rows[ri].p[i];
-    if (me.detail === 0) { setTile(ri, i, (cur + 1) % 3 as Colour, false, true); return; }
-    const b = tile.getBoundingClientRect(), want = me.clientX < b.left + b.width / 2 ? 2 : 1;
+    const ri = +tile.dataset.r!,
+      i = +tile.dataset.i!,
+      cur = +s.rows[ri].p[i];
+    if (me.detail === 0) {
+      setTile(ri, i, ((cur + 1) % 3) as Colour, false, true);
+      return;
+    }
+    const b = tile.getBoundingClientRect(),
+      want = me.clientX < b.left + b.width / 2 ? 2 : 1;
     setTile(ri, i, cur === want ? 0 : want);
     return;
   }
   const pick = t.closest<HTMLElement>('#sug button[data-w], #list button[data-w]');
-  if (pick && pick.dataset.w!.length === s.len) { commit(pick.dataset.w!); $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
-  if (t.closest('#more')) { showMore(s); return; }
+  if (pick && pick.dataset.w!.length === s.len) {
+    commit(pick.dataset.w!);
+    $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  if (t.closest('#more')) {
+    showMore(s);
+    return;
+  }
   if (t.closest('#undo')) {
     const { words, len } = s;
-    if (!undo(s)) { say(tx('msg.nothingToUndo')); return; }
-    setPos(null); say('');
+    if (!undo(s)) {
+      say(tx('msg.nothingToUndo'));
+      return;
+    }
+    setPos(null);
+    say('');
     if (s.words !== words) draw();
     else if (s.len !== len) $<HTMLSelectElement>('len').value = `${s.len}`;
-    changed(); return;
+    changed();
+    return;
   }
   if (t.closest('#clear-colours')) {
     if (!s.rows.length) return;
-    remember(s); s.rows = clearColours(s.rows); say(tx('msg.coloursCleared')); changed(); return;
+    remember(s);
+    s.rows = clearColours(s.rows);
+    say(tx('msg.coloursCleared'));
+    changed();
+    return;
   }
-  if (t.closest('#reset')) { remember(s); s.rows = []; s.cur = ''; setPos(null); say(tx('msg.newGame')); changed(); }
+  if (t.closest('#reset')) {
+    remember(s);
+    s.rows = [];
+    s.cur = '';
+    setPos(null);
+    say(tx('msg.newGame'));
+    changed();
+  }
 });
 
 document.addEventListener('change', e => {
   const t = e.target as HTMLInputElement;
-  if (t.dataset.exclude) { s.exclude[t.dataset.exclude as Flag] = t.checked; changed(); return; }
+  if (t.dataset.exclude) {
+    s.exclude[t.dataset.exclude as Flag] = t.checked;
+    changed();
+    return;
+  }
   switch (t.id) {
-    case 'hard': s.hard = t.checked; save(s); suggest(s); break;
-    case 'rare': s.rare = t.checked; save(s); renderList(s); break;
-    case 'len': show(s, s.words, +t.value); setPos(null); say(''); changed(); break;
+    case 'hard':
+      s.hard = t.checked;
+      save(s);
+      suggest(s);
+      break;
+    case 'rare':
+      s.rare = t.checked;
+      save(s);
+      renderList(s);
+      break;
+    case 'len':
+      show(s, s.words, +t.value);
+      setPos(null);
+      say('');
+      changed();
+      break;
     case 'words': {
       // The same length when the language has it, else its first.
       const { lengths } = WORD_LANGS[t.value];
       show(s, t.value, lengths[s.len] ? s.len : +Object.keys(lengths)[0]);
       setPos(null);
-      draw(); say(''); changed();
+      draw();
+      say('');
+      changed();
       break;
     }
   }
 });
-document.addEventListener('input', e => { if ((e.target as Element).id === 'q') renderList(s); });
+document.addEventListener('input', e => {
+  if ((e.target as Element).id === 'q') renderList(s);
+});
 
 let rt: ReturnType<typeof setTimeout> | undefined;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renderBoard(s), 100); });
+addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => renderBoard(s), 100);
+});
 
 // The language menu: the page is drawn again in the chosen language; the game stays as it is.
 bindAppSwitchers();
-bindLangPickers(async l => { await setLang(l); draw(); });
+bindLangPickers(async l => {
+  await setLang(l);
+  draw();
+});
 await useLang(lang());
 draw();
 update(s);

@@ -9,44 +9,82 @@ import { dirname, join } from 'node:path';
 import meta from 'descaps-words/meta.json' with { type: 'json' };
 import { PLAY, wordLangs } from '../shared/langs.ts';
 import { feedback, type Colour } from '../shared/feedback.ts';
-import { candidates, clearColours, colourTile, FLAGS, LAYOUTS, notEntered, parseDictionary, restIsGrey, toCheck, yellowOrGreen, type Row, type WordLists } from '../shared/words.ts';
+import {
+  candidates,
+  clearColours,
+  colourTile,
+  FLAGS,
+  LAYOUTS,
+  notEntered,
+  parseDictionary,
+  restIsGrey,
+  toCheck,
+  yellowOrGreen,
+  type Row,
+  type WordLists,
+} from '../shared/words.ts';
 
 const lists = meta as unknown as WordLists;
 const langs = wordLangs(lists);
 const dir = dirname(createRequire(import.meta.url).resolve('descaps-words/meta.json'));
-const load = (code: string, len: number) => parseDictionary(readFileSync(join(dir, `${code}-${len}.txt`), 'utf8'), readFileSync(join(dir, `${code}-${len}.f.txt`), 'utf8'), len, lists[code].lengths[len].common, lists[code].letters);
+const load = (code: string, len: number) =>
+  parseDictionary(
+    readFileSync(join(dir, `${code}-${len}.txt`), 'utf8'),
+    readFileSync(join(dir, `${code}-${len}.f.txt`), 'utf8'),
+    len,
+    lists[code].lengths[len].common,
+    lists[code].letters,
+  );
 
-test("every language of descaps-words is offered, and only those", () => {
+test('every language of descaps-words is offered, and only those', () => {
   assert.deepEqual(Object.keys(langs).sort(), Object.keys(lists).sort());
   assert.deepEqual(Object.keys(PLAY).sort(), Object.keys(lists).sort());
 });
 
 test('every language: its keyboard has every letter, and examples for every flag it knows', () => {
   for (const [code, l] of Object.entries(langs)) {
-    assert.ok([...l.letters].every(c => LAYOUTS[l.layout].join('').includes(c)), `${code}: keyboard`);
+    assert.ok(
+      [...l.letters].every(c => LAYOUTS[l.layout].join('').includes(c)),
+      `${code}: keyboard`,
+    );
     for (const f of l.flags) assert.ok(l.examples[f], `${code}: an example of ${f}`);
   }
 });
 
 test('every language: its examples are words flagged as they say', () => {
   for (const [code, l] of Object.entries(langs)) {
-    for (const f of l.flags) for (const w of l.examples[f]!.split(', ')) {
-      const d = load(code, w.length), i = d.words.indexOf(w);
-      assert.ok(i >= 0, `${code}: ${w} is a word`);
-      assert.ok(d.flags[i] & FLAGS[f], `${code}: ${w} is flagged ${f}`);
-    }
+    for (const f of l.flags)
+      for (const w of l.examples[f]!.split(', ')) {
+        const d = load(code, w.length),
+          i = d.words.indexOf(w);
+        assert.ok(i >= 0, `${code}: ${w} is a word`);
+        assert.ok(d.flags[i] & FLAGS[f], `${code}: ${w} is flagged ${f}`);
+      }
   }
 });
 
 test('colours entered one by one, in any order, on cleared guesses: what is deduced is always true of real answers, which stay among the possible words at each step', () => {
   // The same draws at every run.
   let seed = 10;
-  const draw = (n: number): number => { seed = (seed * 48271) % 2147483647; return seed % n; };
-  let either = 0, certain = 0, settled = 0, twice = 0;
-  for (const [code, len] of [['fr', 5], ['en', 5], ['es', 6], ['de', 8], ['it', 11]] as const) {
+  const draw = (n: number): number => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % n;
+  };
+  let either = 0,
+    certain = 0,
+    settled = 0,
+    twice = 0;
+  for (const [code, len] of [
+    ['fr', 5],
+    ['en', 5],
+    ['es', 6],
+    ['de', 8],
+    ['it', 11],
+  ] as const) {
     const d = load(code, len);
     for (let game = 0; game < 12; game++) {
-      const a = draw(d.words.length), answer = d.words[a];
+      const a = draw(d.words.length),
+        answer = d.words[a];
       let rows: Row[] = clearColours(Array.from({ length: 5 }, () => ({ w: d.words[draw(d.words.length)], p: '' })));
       const real = rows.map(r => feedback(r.w, answer));
       // The answer alone, as a dictionary: whether it is still possible is asked after each tile.
@@ -65,19 +103,36 @@ test('colours entered one by one, in any order, on cleared guesses: what is dedu
         // As soon as only greys are left in a guess, they are settled at once.
         rows.forEach((r, n) => {
           const rest = [...r.w].flatMap((_, k) => (notEntered(r, k) ? [k] : []));
-          if (rest.length && rest.every(k => real[n][k] === '0')) { rows = restIsGrey(rows, n); settled++; stays(); }
+          if (rest.length && rest.every(k => real[n][k] === '0')) {
+            rows = restIsGrey(rows, n);
+            settled++;
+            stays();
+          }
         });
-        rows.forEach((r, n) => [...r.p].forEach((c, k) => {
-          const it = `${code} ${answer}: ${r.w} ${r.p} ${r.u}, tile ${k + 1}`;
-          if (yellowOrGreen(r, k)) { either++; assert.notEqual(real[n][k], '0', it); }
-          else if (notEntered(r, k)) assert.equal(c, '0', it);
-          else if (!toCheck(r, k)) { if (r.u![k] === '7') certain++; assert.equal(real[n][k], c, it); }
-          else { if (real[n][k] === '2') twice++; assert.notEqual(real[n][k], '0', it); }
-        }));
+        rows.forEach((r, n) =>
+          [...r.p].forEach((c, k) => {
+            const it = `${code} ${answer}: ${r.w} ${r.p} ${r.u}, tile ${k + 1}`;
+            if (yellowOrGreen(r, k)) {
+              either++;
+              assert.notEqual(real[n][k], '0', it);
+            } else if (notEntered(r, k)) assert.equal(c, '0', it);
+            else if (!toCheck(r, k)) {
+              if (r.u![k] === '7') certain++;
+              assert.equal(real[n][k], c, it);
+            } else {
+              if (real[n][k] === '2') twice++;
+              assert.notEqual(real[n][k], '0', it);
+            }
+          }),
+        );
       }
       assert.ok(candidates(d, rows, 0).includes(a), 'and in the whole dictionary');
       // A tile passed over while « yellow or green » may have changed since: it gets its colour now.
-      rows.forEach((r, n) => [...r.w].forEach((_, k) => { if (toCheck(rows[n], k) || notEntered(rows[n], k)) rows = colourTile(rows, n, k, +real[n][k] as Colour); }));
+      rows.forEach((r, n) =>
+        [...r.w].forEach((_, k) => {
+          if (toCheck(rows[n], k) || notEntered(rows[n], k)) rows = colourTile(rows, n, k, +real[n][k] as Colour);
+        }),
+      );
       assert.ok(candidates(d, rows, 0).includes(a), `${code} ${answer}: ${JSON.stringify(rows)}`);
     }
   }
