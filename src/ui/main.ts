@@ -3,8 +3,8 @@
 import { bindLangPickers } from 'descaps-common/ui';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
-import { certainTiles } from '../../shared/feedback.ts';
-import { clearColours, gameLetter, type Flag, type Layout } from '../../shared/words.ts';
+import { certainTiles, type Colour } from '../../shared/feedback.ts';
+import { clearColours, colourTile, gameLetter, removeRow, type Flag, type Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, say } from './dom.ts';
 import { lang, onLang, setLang, tx, useLang } from './lang.ts';
@@ -65,13 +65,12 @@ function key(k: string): void {
   typed(); say('');
 }
 
-/** Sets a tile's colour; `next` moves to the following tile, `keyboard` keeps the focus on the board. */
-function setTile(ri: number, i: number, v: number, next = false, keyboard = false): void {
+/** Sets a tile's colour, and what it tells of the other guesses; `next` moves to the following tile, `keyboard` keeps the focus on the board. */
+function setTile(ri: number, i: number, v: Colour, next = false, keyboard = false): void {
   const r = s.rows[ri];
   if (!r || (+r.p[i] === v && !next)) return;
   remember(s);
-  r.p = r.p.slice(0, i) + v + r.p.slice(i + 1);
-  if (r.u) r.u = r.u.slice(0, i) + '0' + r.u.slice(i + 1);
+  s.rows = colourTile(s.rows, ri, i, v);
   const fi = next && i < r.w.length - 1 ? i + 1 : i;
   changed().then(() => {
     const n = document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${fi}"]`);
@@ -86,7 +85,7 @@ document.addEventListener('keydown', e => {
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!, ti = +tile.dataset.i!;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTile(ri, ti, (+s.rows[ri].p[ti] + 1) % 3, false, true); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTile(ri, ti, (+s.rows[ri].p[ti] + 1) % 3 as Colour, false, true); return; }
     const colour = colourOfKey(e.key);
     if (colour != null) { e.preventDefault(); setTile(ri, ti, colour, true, true); return; }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -106,13 +105,13 @@ document.addEventListener('click', e => {
   const lay = t.closest<HTMLElement>('#lay button');
   if (lay) { s.layout = lay.dataset.layout as Layout; save(s); renderBoard(s); return; }
   const del = t.closest<HTMLElement>('[data-del]');
-  if (del) { remember(s); s.rows.splice(+del.dataset.del!, 1); changed(); return; }
+  if (del) { remember(s); s.rows = removeRow(s.rows, +del.dataset.del!); changed(); return; }
   const typed = t.closest<HTMLElement>('.tile[data-c]');
   if (typed) { const i = +typed.dataset.c!; setPos(i < s.cur.length ? i : null); renderBoard(s); if (pos != null) say(tx('msg.replace')); return; }
   const tile = t.closest<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!, i = +tile.dataset.i!, cur = +s.rows[ri].p[i];
-    if (me.detail === 0) { setTile(ri, i, (cur + 1) % 3, false, true); return; }
+    if (me.detail === 0) { setTile(ri, i, (cur + 1) % 3 as Colour, false, true); return; }
     const b = tile.getBoundingClientRect(), want = me.clientX < b.left + b.width / 2 ? 2 : 1;
     setTile(ri, i, cur === want ? 0 : want);
     return;

@@ -43,6 +43,7 @@
   "heat.hint": "Part des mots possibles qui ont cette lettre à cette place (pondérée par la fréquence d'usage).",
   "how.title": "Ce qui change par rapport à un solveur classique",
   "how.copy": "Pas de champs à remplir : vous recopiez votre partie case par case, d'un seul clic (gauche pour vert, droite pour jaune), et les lettres doublées sont traitées exactement comme dans le jeu. Au clavier, sur une case : {green} vert, {yellow} jaune, {grey} gris, puis la case suivante.",
+  "how.green": "Une case verte colore les autres essais : la même lettre à la même place devient verte, et un essai qui ne l'a qu'ailleurs la reçoit en jaune. Seules les cases à vérifier, marquées d'un petit point, sont remplies ; un jaune déduit garde son point, car il est vert si la solution a deux fois la lettre.",
   "how.frequency": "Les mots sont classés par fréquence d'usage réelle, pour que la solution probable remonte en tête.",
   "how.entropy": "Le prochain mot est choisi par entropie : celui qui, en moyenne, élimine le plus de candidats.",
   "how.languages": "De 4 à 11 lettres, en {languages} (accents ignorés, sauf le Ñ espagnol). Ce navigateur garde une partie par langue et par nombre de lettres.",

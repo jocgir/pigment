@@ -79,6 +79,20 @@ test('the game of an earlier version becomes the game of its language and length
   assert.deepEqual([s.rows, s.cur], [[MAISON], 'AB']);
 });
 
+test('the deduced tiles are kept, one step undoes a green with them, and games saved before are read as they were', async () => {
+  const { colourTile } = await import('../shared/words.ts');
+  const before = [{ w: 'PLUIE', p: '00000', u: '11111' }, { w: 'MERCI', p: '00000', u: '11111' }, RAIES];
+  put('pigment:fr-5', { rows: before, cur: '' });
+  const s = load('fr');
+  assert.deepEqual(s.rows, before);
+  remember(s);
+  s.rows = colourTile(s.rows, 0, 4, 2);
+  save(s);
+  assert.deepEqual(load('fr').rows, [{ w: 'PLUIE', p: '00002', u: '11110' }, { w: 'MERCI', p: '01000', u: '12111' }, RAIES]);
+  assert.ok(undo(s));
+  assert.deepEqual(s.rows, before);
+});
+
 test('damaged data is ignored, and the valid games stay', () => {
   put('pigment:fr-6', { rows: [MAISON], cur: '' });
   for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}']) {

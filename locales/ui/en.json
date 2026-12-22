@@ -43,6 +43,7 @@
   "heat.hint": "Share of possible words with this letter in this spot (weighted by how often they are used).",
   "how.title": "What's different from a typical solver",
   "how.copy": "No fields to fill in: you copy your game tile by tile, with a single click (left for green, right for yellow), and double letters are handled exactly as in the game. With the keyboard, on a tile: {green} green, {yellow} yellow, {grey} grey, then on to the next tile.",
+  "how.green": "A green tile colours the other guesses: the same letter in the same place turns green, and a guess that has it only elsewhere gets it in yellow. Only the tiles still to check, marked with a small dot, are filled in; a deduced yellow keeps its dot, since it is green when the answer has the letter twice.",
   "how.frequency": "Words are ranked by real-world usage frequency, so the likely answer rises to the top.",
   "how.entropy": "The next word is chosen by entropy: the one that, on average, eliminates the most candidates.",
   "how.languages": "From 4 to 11 letters, in {languages} (accents ignored, except the Spanish Ñ). This browser keeps one game per language and number of letters.",

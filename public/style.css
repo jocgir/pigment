@@ -45,7 +45,8 @@ main .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 @media(hover:hover){.tile[data-r]:hover::before,.tile[data-r]:hover::after{height:100%;opacity:.45;box-shadow:none}}
 .tile.cur{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--ink)}
 .tile[data-c]{cursor:text}
-.tile.s0.u{background:radial-gradient(circle at calc(100% - 7px) 7px,rgba(255,255,255,.65) 2.5px,transparent 3px),var(--x)}
+.tile.u{background-image:radial-gradient(circle at calc(100% - 7px) 7px,rgba(255,255,255,.65) 2.5px,transparent 3px)}
+.tile.s1.u{background-image:radial-gradient(circle at calc(100% - 7px) 7px,#fff 2.5px,transparent 3px)}
 @media(prefers-reduced-motion:no-preference){.tile.s0,.tile.s1,.tile.s2{transition:background .15s}.tile[data-r]::before,.tile[data-r]::after{transition:height .12s,opacity .12s}.tile.pop{animation:pop .12s}@keyframes pop{50%{transform:scale(1.08)}}}
 .rm{width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}
 .rm:hover{background:var(--soft);color:var(--ink)}

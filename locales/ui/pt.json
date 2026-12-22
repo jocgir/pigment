@@ -43,6 +43,7 @@
   "heat.hint": "Proporção das palavras possíveis que têm esta letra nesta posição (ponderada pela frequência de uso).",
   "how.title": "O que muda em relação a um solucionador clássico",
   "how.copy": "Nada de campos para preencher: você copia seu jogo quadrado por quadrado, com um só clique (esquerda para verde, direita para amarelo), e as letras repetidas são tratadas exatamente como no jogo. No teclado, sobre um quadrado: {green} verde, {yellow} amarelo, {grey} cinza, e depois o quadrado seguinte.",
+  "how.green": "Um quadrado verde colore as outras tentativas: a mesma letra no mesmo lugar fica verde, e uma tentativa que só a tem em outro lugar a recebe em amarelo. Só são preenchidos os quadrados a conferir, marcados com um pontinho; um amarelo deduzido mantém o pontinho, pois é verde se a solução tiver a letra duas vezes.",
   "how.frequency": "As palavras são classificadas pela frequência de uso real, para que a solução provável apareça no topo.",
   "how.entropy": "A próxima palavra é escolhida por entropia: a que, em média, elimina mais candidatas.",
   "how.languages": "De 4 a 11 letras, em {languages} (acentos ignorados, exceto o Ñ espanhol). Este navegador guarda um jogo por idioma e número de letras.",
