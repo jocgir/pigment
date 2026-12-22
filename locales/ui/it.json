@@ -43,6 +43,7 @@
   "heat.hint": "Quota delle parole possibili con questa lettera in questa posizione (ponderata per frequenza d'uso).",
   "how.title": "Cosa cambia rispetto a un risolutore classico",
   "how.copy": "Nessun campo da compilare: ricopi la tua partita casella per casella, con un solo clic (sinistra per verde, destra per giallo), e le lettere doppie sono trattate esattamente come nel gioco. Da tastiera, su una casella: {green} verde, {yellow} giallo, {grey} grigio, poi la casella successiva.",
+  "how.green": "Una casella verde colora gli altri tentativi: la stessa lettera nello stesso posto diventa verde, e un tentativo che ce l'ha solo altrove la riceve in giallo. Si riempiono solo le caselle da controllare, segnate con un puntino; un giallo dedotto conserva il puntino, perché è verde se la soluzione ha due volte la lettera.",
   "how.frequency": "Le parole sono ordinate per frequenza d'uso reale, così la soluzione probabile sale in cima.",
   "how.entropy": "La parola successiva è scelta per entropia: quella che, in media, elimina più candidati.",
   "how.languages": "Da 4 a 11 lettere, in {languages} (accenti ignorati, tranne la Ñ spagnola). Questo browser conserva una partita per lingua e numero di lettere.",

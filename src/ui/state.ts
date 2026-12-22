@@ -53,7 +53,7 @@ function write(key: string, value: unknown): void {
 function gameIn(data: Record<string, unknown> | null, words: string, len: number): Game {
   const { letters } = WORD_LANGS[words];
   const is = (v: unknown, chars: string, length: string): v is string => typeof v === 'string' && new RegExp(`^[${chars}]{${length}}$`).test(v);
-  const isRow = (r: Partial<Row> | null): boolean => !!r && is(r.w, letters, `${len}`) && is(r.p, '012', `${len}`) && (r.u === undefined || is(r.u, '01', `${len}`));
+  const isRow = (r: Partial<Row> | null): boolean => !!r && is(r.w, letters, `${len}`) && is(r.p, '012', `${len}`) && (r.u === undefined || is(r.u, '012', `${len}`));
   return {
     rows: Array.isArray(data?.rows) && data.rows.every(isRow) ? data.rows : [],
     cur: is(data?.cur, letters, `0,${len}`) ? data.cur : ''

@@ -43,6 +43,7 @@
   "heat.hint": "Anteil der möglichen Wörter mit diesem Buchstaben an dieser Stelle (gewichtet nach Gebrauchshäufigkeit).",
   "how.title": "Was anders ist als bei einem klassischen Löser",
   "how.copy": "Keine Felder zum Ausfüllen: Du überträgst dein Spiel Feld für Feld mit einem einzigen Klick (links für Grün, rechts für Gelb), und doppelte Buchstaben werden genau wie im Spiel behandelt. Mit der Tastatur auf einem Feld: {green} Grün, {yellow} Gelb, {grey} Grau, dann weiter zum nächsten Feld.",
+  "how.green": "Ein grünes Feld färbt die anderen Versuche: Derselbe Buchstabe an derselben Stelle wird grün, und ein Versuch, der ihn nur an anderer Stelle hat, bekommt ihn in Gelb. Nur die noch zu prüfenden Felder mit dem kleinen Punkt werden ausgefüllt; ein abgeleitetes Gelb behält seinen Punkt, denn es ist grün, wenn die Lösung den Buchstaben zweimal hat.",
   "how.frequency": "Die Wörter sind nach ihrer tatsächlichen Gebrauchshäufigkeit sortiert, damit die wahrscheinliche Lösung nach oben rückt.",
   "how.entropy": "Das nächste Wort wird nach Entropie gewählt: das Wort, das im Durchschnitt die meisten Kandidaten ausschließt.",
   "how.languages": "Von 4 bis 11 Buchstaben, auf {languages} (Akzente werden ignoriert, außer dem spanischen Ñ). Dieser Browser speichert ein Spiel pro Sprache und Buchstabenanzahl.",

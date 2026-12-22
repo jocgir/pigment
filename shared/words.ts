@@ -3,7 +3,7 @@
 // concatenated (no separator: each is L letters), most common first; and <lang>-<L>.f.txt, one character per word
 // whose code minus 48 is its flags (feminine, plural, conjugated verb, proper noun). descaps-words' meta.json says
 // what each language has; shared/langs.ts how Pigment plays it.
-import { feedback } from './feedback.ts';
+import { feedback, GREEN, YELLOW, type Colour } from './feedback.ts';
 
 /** What a word may be, for the games that refuse it as an answer. */
 export const FLAGS = { feminine: 1, plural: 2, conjugated: 4, proper: 8 } as const;
@@ -70,7 +70,10 @@ export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boo
   return lang.flags.reduce((m, f) => (excluded[f] ? m | FLAGS[f] : m), 0);
 }
 
-/** A row of the board: the word played, its colours, and which tiles are still to check (« 1 »), if any. */
+/**
+ * A row of the board: the word played, its colours, and what is known of each tile, if not all are settled: « 0 » settled
+ * (coloured by the player, or certain when the word was added), « 1 » still to check, « 2 » deduced from a green tile.
+ */
 export interface Row {
   w: string;
   p: string;
@@ -80,6 +83,55 @@ export interface Row {
 /** The same words without their colours: every tile grey and still to check, for the next board of a multi-board game. */
 export function clearColours(rows: readonly Row[]): Row[] {
   return rows.map(({ w }) => ({ w, p: '0'.repeat(w.length), u: '1'.repeat(w.length) }));
+}
+
+/** Whether a tile has the small dot: still to check, or a deduced yellow, which is green when the answer has the letter twice. */
+export const toCheck = (r: Row, i: number): boolean => r.u?.[i] === '1' || (r.u?.[i] === '2' && +r.p[i] === YELLOW);
+
+/**
+ * Works out again what the green tiles of a letter tell of that letter in every guess: green in the same place; and, for
+ * each green in a place where the guess has another letter, yellow on its leftmost tile that can be. Only the tiles still
+ * to check are filled in; those deduced before from a green that is gone are to check again.
+ */
+function deduce(rows: readonly Row[], letter: string): Row[] {
+  const greens = new Set<number>();
+  for (const r of rows) [...r.w].forEach((c, i) => { if (c === letter && +r.p[i] === GREEN && r.u?.[i] !== '2') greens.add(i); });
+  return rows.map(r => {
+    // Without `u`, every tile is settled.
+    if (!r.u || !r.w.includes(letter)) return r;
+    const p = [...r.p], u = [...r.u];
+    const fill = (i: number, colour: Colour): void => { p[i] = `${colour}`; u[i] = '2'; };
+    const places = [...r.w].flatMap((c, i) => (c === letter ? [i] : []));
+    for (const i of places) {
+      if (u[i] === '2') { p[i] = '0'; u[i] = '1'; }
+      if (u[i] === '1' && greens.has(i)) fill(i, GREEN);
+    }
+    // The answer has the letter in these other places: as many yellows, given left to right as the game does.
+    let elsewhere = [...greens].filter(i => !places.includes(i)).length;
+    for (const i of places) {
+      if (!elsewhere) break;
+      if (+p[i] === GREEN) continue;
+      if (u[i] === '1') fill(i, YELLOW);
+      // Settled as grey: the game gives no yellow after it.
+      else if (+p[i] !== YELLOW) break;
+      elsewhere--;
+    }
+    return { ...r, p: p.join(''), u: u.join('') };
+  });
+}
+
+/** The rows after the player gives a tile a colour, with what a green set, or taken off, changes in the others. */
+export function colourTile(rows: readonly Row[], row: number, i: number, colour: Colour): Row[] {
+  const { w, p, u } = rows[row], put = (s: string, c: string): string => s.slice(0, i) + c + s.slice(i + 1);
+  const next = rows.map((r, n) => (n === row ? { w, p: put(p, `${colour}`), ...(u && { u: put(u, '0') }) } : r));
+  return colour === GREEN || +p[i] === GREEN ? deduce(next, w[i]) : next;
+}
+
+/** The rows without one of them, nor what was deduced from its green tiles alone. */
+export function removeRow(rows: readonly Row[], row: number): Row[] {
+  const { w, p } = rows[row];
+  const letters = new Set([...w].filter((_, i) => +p[i] === GREEN));
+  return [...letters].reduce<Row[]>(deduce, rows.filter((_, n) => n !== row));
 }
 
 /** The indexes of the words that fit every row and none of the excluded flags. */
