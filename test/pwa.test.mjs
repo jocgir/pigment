@@ -9,7 +9,10 @@ import { buildPwa, LANGS } from 'descaps-common/pwa/build';
 import { loadServiceWorker } from 'descaps-common/pwa/testing';
 import { app } from '../scripts/pwa.mjs';
 
-const pngSize = file => { const b = readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const pngSize = file => {
+  const b = readFileSync(file);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
 
 /** A dist/ made from public/ (app.js stubbed when the page is not built), with the PWA files. */
 function built() {
@@ -46,7 +49,10 @@ test('the page opens from the kept shell when the network is gone', async () => 
   const source = readFileSync(join(dir, 'sw.js'), 'utf8');
   rmSync(dir, { recursive: true });
   let online = true;
-  const sw = loadServiceWorker(source, { origin: 'https://pigment.example', fetch: () => (online ? new Response('static') : Promise.reject(new TypeError('offline'))) });
+  const sw = loadServiceWorker(source, {
+    origin: 'https://pigment.example',
+    fetch: () => (online ? new Response('static') : Promise.reject(new TypeError('offline'))),
+  });
   await sw.install();
   await sw.activate();
   online = false;

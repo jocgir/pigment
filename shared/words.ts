@@ -36,7 +36,7 @@ export const LAYOUTS = {
   azerty: ['AZERTYUIOP', 'QSDFGHJKLM', '<WXCVBN>'],
   qwertz: ['QWERTZUIOP', 'ASDFGHJKL', '<YXCVBNM>'],
   // Spanish: QWERTY with Ñ after L.
-  qwertyEs: ['QWERTYUIOP', 'ASDFGHJKLÑ', '<ZXCVBNM>']
+  qwertyEs: ['QWERTYUIOP', 'ASDFGHJKLÑ', '<ZXCVBNM>'],
 } as const;
 export type Layout = keyof typeof LAYOUTS;
 
@@ -53,10 +53,12 @@ export interface Dictionary {
 
 /** Reads a dictionary's two files. Throws when the words file is not what it should be. */
 export function parseDictionary(text: string, flagsText: string, length: number, common: number, letters: string): Dictionary {
-  const t = text.trim(), fl = flagsText.trim();
+  const t = text.trim(),
+    fl = flagsText.trim();
   const ok = new RegExp(`^[${letters}]+$`);
   if (!t || t.length % length || !ok.test(t)) throw new Error('dictionary');
-  const n = t.length / length, words = new Array<string>(n);
+  const n = t.length / length,
+    words = new Array<string>(n);
   for (let i = 0; i < n; i++) words[i] = t.slice(i * length, i * length + length);
   const s = 0.12 * common + 20;
   const weights = words.map((_, r) => Math.max(0.02, 1 / (1 + Math.exp((r - common) / s))) * (0.4 + 0.6 * Math.exp(-r / (0.35 * common))));
@@ -115,24 +117,33 @@ const settled = (r: Row, i: number): boolean => !r.u || r.u[i] === '0';
  * again what they were.
  */
 function deduce(rows: readonly Row[], letter: string): Row[] {
-  const greens = new Set<number>(), yellows = new Set<number>();
-  for (const r of rows) [...r.w].forEach((c, i) => {
-    if (c !== letter || !settled(r, i)) return;
-    if (+r.p[i] === GREEN) greens.add(i);
-    else if (+r.p[i] === YELLOW) yellows.add(i);
-  });
+  const greens = new Set<number>(),
+    yellows = new Set<number>();
+  for (const r of rows)
+    [...r.w].forEach((c, i) => {
+      if (c !== letter || !settled(r, i)) return;
+      if (+r.p[i] === GREEN) greens.add(i);
+      else if (+r.p[i] === YELLOW) yellows.add(i);
+    });
   return rows.map(r => {
     // Without `u`, every tile is settled.
     if (!r.u || !r.w.includes(letter)) return r;
-    const p = [...r.p], u = [...r.u];
+    const p = [...r.p],
+      u = [...r.u];
     const free = (i: number): boolean => u[i] === '1' || u[i] === '5';
     // From « 5 », the same deductions are four further: « 6 », « 7 », « 8 ».
-    const fill = (i: number, colour: Colour, known: 2 | 3 | 4): void => { p[i] = `${colour}`; u[i] = `${u[i] === '5' ? known + 4 : known}`; };
+    const fill = (i: number, colour: Colour, known: 2 | 3 | 4): void => {
+      p[i] = `${colour}`;
+      u[i] = `${u[i] === '5' ? known + 4 : known}`;
+    };
     // Where the letter is known to be yellow, it cannot be green.
     const fillYellow = (i: number): void => fill(i, YELLOW, yellows.has(i) ? 3 : 2);
     const places = [...r.w].flatMap((c, i) => (c === letter ? [i] : []));
     for (const i of places) {
-      if (u[i] !== '0' && !free(i)) { p[i] = '0'; u[i] = u[i] > '5' ? '5' : '1'; }
+      if (u[i] !== '0' && !free(i)) {
+        p[i] = '0';
+        u[i] = u[i] > '5' ? '5' : '1';
+      }
       if (free(i) && greens.has(i)) fill(i, GREEN, 2);
     }
     // The answer has the letter in these other places: as many yellows, given left to right as the game does.
@@ -157,7 +168,8 @@ function deduce(rows: readonly Row[], letter: string): Row[] {
 
 /** The rows after the player gives a tile a colour, with what a green or a yellow set, or taken off, changes in the others. */
 export function colourTile(rows: readonly Row[], row: number, i: number, colour: Colour): Row[] {
-  const { w, p, u } = rows[row], put = (s: string, c: string): string => s.slice(0, i) + c + s.slice(i + 1);
+  const { w, p, u } = rows[row],
+    put = (s: string, c: string): string => s.slice(0, i) + c + s.slice(i + 1);
   const next = rows.map((r, n) => (n === row ? { w, p: put(p, `${colour}`), ...(u && { u: put(u, '0') }) } : r));
   return colour !== GREY || +p[i] !== GREY ? deduce(next, w[i]) : next;
 }
@@ -166,7 +178,10 @@ export function colourTile(rows: readonly Row[], row: number, i: number, colour:
 export function removeRow(rows: readonly Row[], row: number): Row[] {
   const gone = rows[row];
   const letters = new Set([...gone.w].filter((_, i) => +gone.p[i] !== GREY && settled(gone, i)));
-  return [...letters].reduce<Row[]>(deduce, rows.filter((_, n) => n !== row));
+  return [...letters].reduce<Row[]>(
+    deduce,
+    rows.filter((_, n) => n !== row),
+  );
 }
 
 /** What a tile's colour may be, when it is not exactly the one it shows: null for any, else the colours. */
@@ -180,7 +195,9 @@ function accepted(r: Row, i: number): string | null {
 export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
   // The rows whose colours are all known, nearly all of them, take one comparison of strings; the others, one per tile
   // that tells something, and none at all when nothing is entered.
-  const exact: Row[] = [], open: { w: string; tiles: (readonly [i: number, colours: string])[] }[] = [], out: number[] = [];
+  const exact: Row[] = [],
+    open: { w: string; tiles: (readonly [i: number, colours: string])[] }[] = [],
+    out: number[] = [];
   for (const r of rows) {
     const may = [...r.p].map((_, i) => accepted(r, i));
     if (may.every((c, i) => c === r.p[i])) exact.push(r);
@@ -206,7 +223,10 @@ export function listFilter(query: string, letters: string): (word: string) => bo
   let q = query.trim().toUpperCase().normalize('NFC');
   let without = '';
   const m = q.match(new RegExp(`-([${letters}]+)`));
-  if (m) { without = m[1]; q = q.replace(m[0], '').trim(); }
+  if (m) {
+    without = m[1];
+    q = q.replace(m[0], '').trim();
+  }
   const keep = new RegExp(`[^${letters}?._*]`, 'g');
   const pattern = /[?._*]/.test(q) ? new RegExp('^' + q.replace(keep, '').replace(/[?_*]/g, '.') + '$') : null;
   return w => {

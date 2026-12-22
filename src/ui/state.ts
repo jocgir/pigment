@@ -37,38 +37,51 @@ const visit = new Map<string, string>();
 /** What is saved under a key, or null when there is nothing, or nothing readable. */
 function read(key: string): Record<string, unknown> | null {
   let text: string | null = null;
-  try { text = localStorage.getItem(key); } catch {}
+  try {
+    text = localStorage.getItem(key);
+  } catch {}
   try {
     const v: unknown = JSON.parse(text ?? visit.get(key) ?? 'null');
-    return v && typeof v === 'object' ? v as Record<string, unknown> : null;
-  } catch { return null; }
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 function write(key: string, value: unknown): void {
   const text = JSON.stringify(value);
   visit.set(key, text);
-  try { localStorage.setItem(key, text); } catch {}
+  try {
+    localStorage.setItem(key, text);
+  } catch {}
 }
 
 /** The game in some saved data: an empty one unless every row is a word of that length with its colours. */
 function gameIn(data: Record<string, unknown> | null, words: string, len: number): Game {
   const { letters } = WORD_LANGS[words];
-  const is = (v: unknown, chars: string, length: string): v is string => typeof v === 'string' && new RegExp(`^[${chars}]{${length}}$`).test(v);
-  const isRow = (r: Partial<Row> | null): boolean => !!r && is(r.w, letters, `${len}`) && is(r.p, '012', `${len}`) && (r.u === undefined || is(r.u, '0-8', `${len}`));
+  const is = (v: unknown, chars: string, length: string): v is string =>
+    typeof v === 'string' && new RegExp(`^[${chars}]{${length}}$`).test(v);
+  const isRow = (r: Partial<Row> | null): boolean =>
+    !!r && is(r.w, letters, `${len}`) && is(r.p, '012', `${len}`) && (r.u === undefined || is(r.u, '0-8', `${len}`));
   return {
     rows: Array.isArray(data?.rows) && data.rows.every(isRow) ? data.rows : [],
-    cur: is(data?.cur, letters, `0,${len}`) ? data.cur : ''
+    cur: is(data?.cur, letters, `0,${len}`) ? data.cur : '',
   };
 }
 
 /** The state of the last visit; on a first one, an empty board, in the page's language when it has words, else English. */
 export function load(pageLang: LangChoice): State {
-  const saved = read(KEY), known = typeof saved?.words === 'string' && Object.hasOwn(WORD_LANGS, saved.words);
-  const words = known ? saved.words as string : WORD_LANGS[langOf(pageLang)] ? langOf(pageLang) : 'en';
+  const saved = read(KEY),
+    known = typeof saved?.words === 'string' && Object.hasOwn(WORD_LANGS, saved.words);
+  const words = known ? (saved.words as string) : WORD_LANGS[langOf(pageLang)] ? langOf(pageLang) : 'en';
   const len = known && WORD_LANGS[words].lengths[String(saved.len)] ? Number(saved.len) : FIRST_LENGTH;
   const s: State = {
-    words, len, rows: [], cur: '',
-    hard: saved?.hard === true, rare: saved?.rare !== false,
-    exclude: saved?.exclude && typeof saved.exclude === 'object' ? saved.exclude : { proper: true }
+    words,
+    len,
+    rows: [],
+    cur: '',
+    hard: saved?.hard === true,
+    rare: saved?.rare !== false,
+    exclude: saved?.exclude && typeof saved.exclude === 'object' ? saved.exclude : { proper: true },
   };
   if (saved?.layout) s.layout = saved.layout as Layout;
   // Before there was a game per length, the only one was with the options: it becomes the game of its language and length.
@@ -86,12 +99,21 @@ export function save({ rows, cur, ...common }: State): void {
 }
 
 /** A step to undo: the language and length shown, with their game as it was; without a game, only another one was shown. */
-interface Step { words: string; len: number; game?: Game }
+interface Step {
+  words: string;
+  len: number;
+  game?: Game;
+}
 const history: Step[] = [];
-const push = (step: Step): void => { history.push(step); if (history.length > 100) history.shift(); };
+const push = (step: Step): void => {
+  history.push(step);
+  if (history.length > 100) history.shift();
+};
 
 /** Puts the game of a language and length in the state, as it was left. */
-const open = (s: State, words: string, len: number): void => { Object.assign(s, { words, len }, gameIn(read(gameKey(words, len)), words, len)); };
+const open = (s: State, words: string, len: number): void => {
+  Object.assign(s, { words, len }, gameIn(read(gameKey(words, len)), words, len));
+};
 
 /** Keeps the game shown as it is, for « Undo ». */
 export const remember = (s: State): void => push({ words: s.words, len: s.len, game: structuredClone({ rows: s.rows, cur: s.cur }) });
@@ -107,7 +129,10 @@ export function show(s: State, words: string, len: number): void {
 export function undo(s: State): boolean {
   const step = history.pop();
   if (!step) return false;
-  if (step.words !== s.words || step.len !== s.len) { save(s); open(s, step.words, step.len); }
+  if (step.words !== s.words || step.len !== s.len) {
+    save(s);
+    open(s, step.words, step.len);
+  }
   if (step.game) Object.assign(s, step.game);
   return true;
 }

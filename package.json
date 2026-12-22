@@ -9,9 +9,12 @@
     "typecheck": "tsc -p . && tsc -p test",
     "build": "node scripts/build.mjs",
     "build:ui": "node scripts/build-ui.mjs",
-    "deploy": "npm run build && wrangler pages deploy dist --branch main --commit-dirty=true"
+    "deploy": "npm run build && wrangler pages deploy dist --branch main --commit-dirty=true",
+    "lint": "biome ci --error-on-warnings .",
+    "format": "biome check --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",

@@ -10,10 +10,21 @@ const visit = (): Promise<Saved> => import(`../src/ui/state.ts?visit=${++visits}
 let { load, remember, save, show, undo } = await visit();
 
 const store = new Map<string, string>();
-const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
-const use = (s: object): void => { Object.defineProperty(globalThis, 'localStorage', { value: s, configurable: true }); };
-const put = (key: string, value: unknown): void => { store.set(key, JSON.stringify(value)); };
-const RAIES = { w: 'RAIES', p: '00110' }, PLUIE = { w: 'PLUIE', p: '22011', u: '00100' }, MAISON = { w: 'MAISON', p: '010020' };
+const storage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => {
+    store.set(k, v);
+  },
+};
+const use = (s: object): void => {
+  Object.defineProperty(globalThis, 'localStorage', { value: s, configurable: true });
+};
+const put = (key: string, value: unknown): void => {
+  store.set(key, JSON.stringify(value));
+};
+const RAIES = { w: 'RAIES', p: '00110' },
+  PLUIE = { w: 'PLUIE', p: '22011', u: '00100' },
+  MAISON = { w: 'MAISON', p: '010020' };
 
 beforeEach(async () => {
   use(storage);
@@ -28,10 +39,13 @@ test('a first visit: an empty board, in the language of the page when it has wor
 
 test('each language and length keeps its game and the word being typed; the options are common', async () => {
   const s = load('fr');
-  s.rows = [RAIES, PLUIE]; s.cur = 'AB';
+  s.rows = [RAIES, PLUIE];
+  s.cur = 'AB';
   show(s, 'fr', 6);
   assert.deepEqual([s.len, s.rows, s.cur], [6, [], '']);
-  s.rows = [MAISON]; s.cur = 'C'; s.hard = true;
+  s.rows = [MAISON];
+  s.cur = 'C';
+  s.hard = true;
   show(s, 'en', 6);
   assert.deepEqual([s.words, s.rows, s.cur, s.hard], ['en', [], '', true]);
   show(s, 'fr', 5);
@@ -44,9 +58,11 @@ test('each language and length keeps its game and the word being typed; the opti
 
 test('undo across games: it goes back to the game changed, and leaves the others and the options as they are', () => {
   const s = load('fr');
-  remember(s); s.rows = [RAIES];
+  remember(s);
+  s.rows = [RAIES];
   show(s, 'fr', 6);
-  s.cur = 'MAI'; s.hard = true;
+  s.cur = 'MAI';
+  s.hard = true;
   assert.ok(undo(s));
   assert.deepEqual([s.len, s.rows, s.hard], [5, [RAIES], true]);
   assert.ok(undo(s));
@@ -70,7 +86,16 @@ test('undoing a change of length keeps what was typed since in the game it retur
 test('the game of an earlier version becomes the game of its language and length', () => {
   put('pigment', { words: 'fr', len: 6, rows: [MAISON], cur: 'AB', hard: true, rare: false, layout: 'qwerty', exclude: { plural: true } });
   const s = load('en');
-  assert.deepEqual(s, { words: 'fr', len: 6, rows: [MAISON], cur: 'AB', hard: true, rare: false, layout: 'qwerty', exclude: { plural: true } });
+  assert.deepEqual(s, {
+    words: 'fr',
+    len: 6,
+    rows: [MAISON],
+    cur: 'AB',
+    hard: true,
+    rare: false,
+    layout: 'qwerty',
+    exclude: { plural: true },
+  });
   show(s, 'fr', 5);
   assert.deepEqual(s.rows, []);
   save(s);
@@ -95,12 +120,17 @@ test('the deduced tiles are kept, one step undoes a green with them, and games s
 
 test('« yellow or green » tiles are kept, and one step undoes a yellow with them', async () => {
   const { colourTile } = await import('../shared/words.ts');
-  const s = load('fr'), before = ['PLUIE', 'CRANE', 'MERCI'].map(w => ({ w, p: '00000', u: '11111' }));
+  const s = load('fr'),
+    before = ['PLUIE', 'CRANE', 'MERCI'].map(w => ({ w, p: '00000', u: '11111' }));
   s.rows = before;
   remember(s);
   s.rows = colourTile(s.rows, 0, 4, 1);
   save(s);
-  assert.deepEqual(load('fr').rows, [{ w: 'PLUIE', p: '00001', u: '11110' }, { w: 'CRANE', p: '00001', u: '11113' }, { w: 'MERCI', p: '00000', u: '14111' }]);
+  assert.deepEqual(load('fr').rows, [
+    { w: 'PLUIE', p: '00001', u: '11110' },
+    { w: 'CRANE', p: '00001', u: '11113' },
+    { w: 'MERCI', p: '00000', u: '14111' },
+  ]);
   assert.ok(undo(s));
   assert.deepEqual(s.rows, before);
 });
@@ -110,7 +140,12 @@ test('tiles not entered are kept, and one step undoes « the rest is grey »', a
   const s = load('fr');
   s.rows = colourTile(clearColours([RAIES, { w: 'MAIRE', p: '00000' }, { w: 'TABLE', p: '00000' }, { w: 'PLAGE', p: '00000' }]), 0, 1, 1);
   save(s);
-  assert.deepEqual(load('fr').rows, [{ w: 'RAIES', p: '01000', u: '50555' }, { w: 'MAIRE', p: '01000', u: '57555' }, { w: 'TABLE', p: '01000', u: '57555' }, { w: 'PLAGE', p: '00000', u: '55855' }]);
+  assert.deepEqual(load('fr').rows, [
+    { w: 'RAIES', p: '01000', u: '50555' },
+    { w: 'MAIRE', p: '01000', u: '57555' },
+    { w: 'TABLE', p: '01000', u: '57555' },
+    { w: 'PLAGE', p: '00000', u: '55855' },
+  ]);
   const before = structuredClone(s.rows);
   remember(s);
   s.rows = restIsGrey(s.rows, 3);
@@ -131,7 +166,17 @@ test('a game cleared before tiles could be not entered: its dotted tiles still c
 
 test('damaged data is ignored, and the valid games stay', () => {
   put('pigment:fr-6', { rows: [MAISON], cur: '' });
-  for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}', '{"rows":[{"w":"RAIES","p":"00110","u":"00900"}]}']) {
+  for (const bad of [
+    '{',
+    'null',
+    '3',
+    '{"rows":3}',
+    '{"rows":[null]}',
+    '{"rows":[{"w":"RAIES","p":"0011"}]}',
+    '{"rows":[{"w":"<b>AB","p":"00000"}]}',
+    '{"rows":[{"w":"RAIES","p":"00190"}]}',
+    '{"rows":[{"w":"RAIES","p":"00110","u":"00900"}]}',
+  ]) {
     put('pigment', { words: 'fr', len: 5, exclude: null });
     store.set('pigment:fr-5', bad);
     const s = load('fr');
@@ -149,7 +194,9 @@ test('damaged data is ignored, and the valid games stay', () => {
 });
 
 test('a browser that keeps nothing: the games last for the visit', () => {
-  const refuse = (): never => { throw new Error('refused'); };
+  const refuse = (): never => {
+    throw new Error('refused');
+  };
   use({ getItem: refuse, setItem: refuse });
   const s = load('fr');
   s.rows = [RAIES];

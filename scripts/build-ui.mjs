@@ -14,7 +14,15 @@ import { dirname } from 'node:path';
 const path = p => new URL(p, import.meta.url).pathname;
 
 async function workerSource() {
-  const r = await esbuild.build({ entryPoints: [path('../src/ui/worker.ts')], bundle: true, format: 'iife', target: 'es2022', minify: true, write: false, logLevel: 'warning' });
+  const r = await esbuild.build({
+    entryPoints: [path('../src/ui/worker.ts')],
+    bundle: true,
+    format: 'iife',
+    target: 'es2022',
+    minify: true,
+    write: false,
+    logLevel: 'warning',
+  });
   return r.outputFiles[0].text;
 }
 
@@ -28,7 +36,7 @@ const options = async () => ({
   target: 'es2022',
   charset: 'utf8',
   define: { WORKER_SOURCE: JSON.stringify(await workerSource()) },
-  logLevel: 'warning'
+  logLevel: 'warning',
 });
 
 /** Copies descaps-words' lists (not its meta.json: app.js has it) into public/dict/. */

@@ -43,7 +43,10 @@ npm run dev        # http://localhost:8794
 ```bash
 npm run typecheck
 npm test
+npm run lint
 ```
+
+`npm run lint` vérifie le style du code et les erreurs courantes avec [Biome](https://biomejs.dev) (`biome.json`) ; `npm run format` corrige ce qui peut l'être.
 
 Ils vérifient les couleurs du jeu (lettres doublées), les cases certaines, les couleurs effacées, les cases pas encore saisies et « Le reste est gris », les cases déduites d'une verte ou d'une jaune (aussi face à de vraies solutions des dictionnaires, qui doivent rester possibles pendant qu'on saisit les couleurs une à une), le filtre de la liste, les lettres tapées (accents ignorés, Ñ gardé en espagnol), l'entropie, les catalogues de chaque langue, chaque langue de mots (son clavier, ses exemples), les parties gardées (passage de l'une à l'autre, annulation, données abîmées, format des versions précédentes), et l'app installable.
 

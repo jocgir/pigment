@@ -5,7 +5,17 @@
 // This is the language of the page; the language of the words played is another choice (state.ts).
 // tx(): plain text (textContent, titles). h(): HTML, for templates: the params are escaped, and the catalog's <b>
 // markup is kept.
-import { createI18n, pageChoice, langCookie, langOf, locale, type Catalogs, type Lang, type LangChoice, type Params } from 'descaps-common/i18n';
+import {
+  createI18n,
+  pageChoice,
+  langCookie,
+  langOf,
+  locale,
+  type Catalogs,
+  type Lang,
+  type LangChoice,
+  type Params,
+} from 'descaps-common/i18n';
 import fr from '../../locales/ui/fr.json' with { type: 'json' };
 
 export type MessageKey = keyof typeof fr;
@@ -33,16 +43,24 @@ export const lang = (): LangChoice => current;
 /** Loads a language's catalog if needed, and makes it the page's. Without it (offline…), English (then French) fills in. */
 export async function useLang(l: LangChoice): Promise<void> {
   // English too: the runtime's fallback for a key missing in the language (then French, always here).
-  await Promise.all([...new Set<Lang>([langOf(l), 'en'])].map(async c => {
-    if (c !== 'fr' && !catalogs[c]) catalogs[c] = await LOADERS[c]().then(m => m.default, () => undefined);
-  }));
+  await Promise.all(
+    [...new Set<Lang>([langOf(l), 'en'])].map(async c => {
+      if (c !== 'fr' && !catalogs[c])
+        catalogs[c] = await LOADERS[c]().then(
+          m => m.default,
+          () => undefined,
+        );
+    }),
+  );
   current = l;
   document.documentElement.lang = locale(l);
   for (const fn of listeners) fn(l);
 }
 const listeners: ((l: LangChoice) => void)[] = [];
 /** Called after each language change (the installable app's manifest follows it). */
-export const onLang = (fn: (l: LangChoice) => void): void => { listeners.push(fn); };
+export const onLang = (fn: (l: LangChoice) => void): void => {
+  listeners.push(fn);
+};
 /** The domain the cookie is set for: the parent domain, so the choice holds on its other sites. Not on a shared suffix (pages.dev). */
 function cookieDomain(): string | undefined {
   const host = location.hostname;
@@ -59,7 +77,11 @@ export async function setLang(l: LangChoice): Promise<void> {
 const tags = (html: boolean) => ({ b: (chunks: string[]) => (html ? `<b>${chunks.join('')}</b>` : chunks.join('')) });
 const withTags = (params: Params, html: boolean): Params => ({ ...params, ...tags(html) }) as unknown as Params;
 /** Escapes text for HTML (the same as dom.ts's esc, here to keep this module free of imports from the UI). */
-const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+const esc = (s: unknown): string =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c],
+  );
 const escAll = (p: Params): Params => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
 
 export const tx = (key: MessageKey, params: Params = {}): string => t(current, key, withTags(params, false));

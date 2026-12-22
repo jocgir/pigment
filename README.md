@@ -43,7 +43,10 @@ npm run dev        # http://localhost:8794
 ```bash
 npm run typecheck
 npm test
+npm run lint
 ```
+
+`npm run lint` checks the code's style and common mistakes with [Biome](https://biomejs.dev) (`biome.json`); `npm run format` fixes what it can.
 
 They check the game's colours (doubled letters), the certain tiles, the colours cleared, the tiles not entered yet and « The rest is grey », the tiles deduced from a green or yellow one (also against real answers from the dictionaries, which must stay possible while the colours are entered one by one), the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
 
