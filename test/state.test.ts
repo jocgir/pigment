@@ -1,0 +1,109 @@
+// The saved games: one per language of words and length, the options common to all, undo across them, damaged data,
+// and the single game of earlier versions.
+import { beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+// A fresh module for each test, as for each visit: its steps to undo and its games in memory start empty.
+type Saved = typeof import('../src/ui/state.ts');
+let visits = 0;
+const visit = (): Promise<Saved> => import(`../src/ui/state.ts?visit=${++visits}`) as Promise<Saved>;
+let { load, remember, save, show, undo } = await visit();
+
+const store = new Map<string, string>();
+const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+const use = (s: object): void => { Object.defineProperty(globalThis, 'localStorage', { value: s, configurable: true }); };
+const put = (key: string, value: unknown): void => { store.set(key, JSON.stringify(value)); };
+const RAIES = { w: 'RAIES', p: '00110' }, PLUIE = { w: 'PLUIE', p: '22011', u: '00100' }, MAISON = { w: 'MAISON', p: '010020' };
+
+beforeEach(async () => {
+  use(storage);
+  store.clear();
+  ({ load, remember, save, show, undo } = await visit());
+});
+
+test('a first visit: an empty board, in the language of the page when it has words', () => {
+  assert.deepEqual(load('fr'), { words: 'fr', len: 5, rows: [], cur: '', hard: false, rare: true, exclude: { proper: true } });
+  assert.equal(load('ja').words, 'en');
+});
+
+test('each language and length keeps its game and the word being typed; the options are common', async () => {
+  const s = load('fr');
+  s.rows = [RAIES, PLUIE]; s.cur = 'AB';
+  show(s, 'fr', 6);
+  assert.deepEqual([s.len, s.rows, s.cur], [6, [], '']);
+  s.rows = [MAISON]; s.cur = 'C'; s.hard = true;
+  show(s, 'en', 6);
+  assert.deepEqual([s.words, s.rows, s.cur, s.hard], ['en', [], '', true]);
+  show(s, 'fr', 5);
+  assert.deepEqual([s.rows, s.cur, s.hard], [[RAIES, PLUIE], 'AB', true]);
+  show(s, 'fr', 6);
+  save(s);
+  ({ load } = await visit());
+  assert.deepEqual(load('en'), { words: 'fr', len: 6, rows: [MAISON], cur: 'C', hard: true, rare: true, exclude: { proper: true } });
+});
+
+test('undo across games: it goes back to the game changed, and leaves the others and the options as they are', () => {
+  const s = load('fr');
+  remember(s); s.rows = [RAIES];
+  show(s, 'fr', 6);
+  s.cur = 'MAI'; s.hard = true;
+  assert.ok(undo(s));
+  assert.deepEqual([s.len, s.rows, s.hard], [5, [RAIES], true]);
+  assert.ok(undo(s));
+  assert.deepEqual([s.len, s.rows], [5, []]);
+  assert.equal(undo(s), false);
+  show(s, 'fr', 6);
+  assert.equal(s.cur, 'MAI');
+});
+
+test('undoing a change of length keeps what was typed since in the game it returns from', () => {
+  const s = load('fr');
+  show(s, 'fr', 6);
+  show(s, 'fr', 5);
+  s.cur = 'ABCD';
+  undo(s);
+  assert.equal(s.len, 6);
+  undo(s);
+  assert.deepEqual([s.len, s.cur], [5, 'ABCD']);
+});
+
+test('the game of an earlier version becomes the game of its language and length', () => {
+  put('pigment', { words: 'fr', len: 6, rows: [MAISON], cur: 'AB', hard: true, rare: false, layout: 'qwerty', exclude: { plural: true } });
+  const s = load('en');
+  assert.deepEqual(s, { words: 'fr', len: 6, rows: [MAISON], cur: 'AB', hard: true, rare: false, layout: 'qwerty', exclude: { plural: true } });
+  show(s, 'fr', 5);
+  assert.deepEqual(s.rows, []);
+  save(s);
+  assert.equal(load('en').len, 5);
+  show(s, 'fr', 6);
+  assert.deepEqual([s.rows, s.cur], [[MAISON], 'AB']);
+});
+
+test('damaged data is ignored, and the valid games stay', () => {
+  put('pigment:fr-6', { rows: [MAISON], cur: '' });
+  for (const bad of ['{', 'null', '3', '{"rows":3}', '{"rows":[null]}', '{"rows":[{"w":"RAIES","p":"0011"}]}', '{"rows":[{"w":"<b>AB","p":"00000"}]}', '{"rows":[{"w":"RAIES","p":"00190"}]}']) {
+    put('pigment', { words: 'fr', len: 5, exclude: null });
+    store.set('pigment:fr-5', bad);
+    const s = load('fr');
+    assert.deepEqual([s.len, s.rows, s.cur, s.exclude], [5, [], '', { proper: true }], bad);
+    show(s, 'fr', 6);
+    assert.deepEqual(s.rows, [MAISON], bad);
+  }
+  for (const bad of ['{', '[]', '{"words":"xx","len":5}', '{"words":"toString","len":5}', '{"words":"fr","len":99}']) {
+    store.set('pigment', bad);
+    const s = load('fr');
+    assert.deepEqual([s.words, s.len], ['fr', 5], bad);
+    show(s, 'fr', 6);
+    assert.deepEqual(s.rows, [MAISON], bad);
+  }
+});
+
+test('a browser that keeps nothing: the games last for the visit', () => {
+  const refuse = (): never => { throw new Error('refused'); };
+  use({ getItem: refuse, setItem: refuse });
+  const s = load('fr');
+  s.rows = [RAIES];
+  show(s, 'fr', 6);
+  show(s, 'fr', 5);
+  assert.deepEqual(s.rows, [RAIES]);
+});

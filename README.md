@@ -9,7 +9,8 @@ Copy your Wordle game tile by tile: Pigment lists the words still possible, most
 - **Ranked by real usage**: the likely answer comes first, with its estimated chance.
 - **The next word by entropy**: the one that, on average, rules out the most candidates (computed in a worker, off the page's thread).
 - **Kinds of words left out** for games that refuse them as answers: plurals, conjugated verbs, feminines (French) and proper nouns, as far as each language's dictionary knows them.
-- **No account, nothing sent**: the game stays in the browser (localStorage). Pigment uses the code shared by the descaps.ca apps ([descaps-common](https://github.com/jocgir/descaps-common): languages, language menu, installable app, the app switcher on its logo) but is not one of the signed-in apps: no account, no database. Its logo opens the menu of the other apps; none of them lists Pigment.
+- **One game per language and length**: changing either shows its game as it was left, down to the word being typed.
+- **No account, nothing sent**: the games stay in the browser (localStorage). Pigment uses the code shared by the descaps.ca apps ([descaps-common](https://github.com/jocgir/descaps-common): languages, language menu, installable app, the app switcher on its logo) but is not one of the signed-in apps: no account, no database. Its logo opens the menu of the other apps; none of them lists Pigment.
 - **Installable** on a phone or a computer, and usable offline once opened.
 
 Pigment is free software ([AGPL-3.0](LICENSE)). The word lists come from [descaps-words](https://github.com/jocgir/descaps-words), with their own licences.
@@ -17,8 +18,8 @@ Pigment is free software ([AGPL-3.0](LICENSE)). The word lists come from [descap
 ## Layout
 
 - `src/ui/`: the page, in TypeScript, bundled by esbuild into `public/app.js`:
-  `main.ts` (entry point, every listener), `page.ts` (the frame, drawn again when the language changes), `board.ts` (the board and the keyboard), `results.ts` (the count, the suggestions, the list, the letter map), `state.ts` (the game, kept in this browser, and undo), `dictionaries.ts` (loading the words), `lang.ts` (the page's language), `worker.ts` (the worker that scores the guesses), `dom.ts`;
-- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, the list's filter), `langs.ts` (how each language of words is played: its keyboard, examples, first game), `entropy.ts` (scoring guesses);
+  `main.ts` (entry point, every listener), `page.ts` (the frame, drawn again when the language changes), `board.ts` (the board and the keyboard), `results.ts` (the count, the suggestions, the list, the letter map), `state.ts` (the games, one per language and length, kept in this browser, and undo), `dictionaries.ts` (loading the words), `lang.ts` (the page's language), `worker.ts` (the worker that scores the guesses), `dom.ts`;
+- `shared/`: what the page and the tests share: `feedback.ts` (a guess's colours, certain tiles), `words.ts` (dictionaries, flags, keyboards, candidates, the list's filter), `langs.ts` (how each language of words is played: its keyboard, its examples), `entropy.ts` (scoring guesses);
 - `locales/ui/<lang>.json`: every sentence of the page, in ICU MessageFormat; French is the source;
 - `public/`: `index.html`, `style.css`, the icons; `dict/` is copied there from descaps-words by the build;
 - `scripts/`: `build.mjs` (dist/ for deployment), `build-ui.mjs` (the bundle, and the dictionaries), `pwa.mjs` (the installable app);
@@ -42,7 +43,7 @@ npm run typecheck
 npm test
 ```
 
-They check the game's colours (doubled letters), the certain tiles, the colours cleared, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples, its first game), and the installable app.
+They check the game's colours (doubled letters), the certain tiles, the colours cleared, the list's filter, the letters typed (accents folded, Ñ kept in Spanish), the entropy, the catalogs of every language, each language of words (its keyboard, its examples), the saved games (switching, undo, damaged data, the format of earlier versions), and the installable app.
 
 ## Deploy
 
@@ -54,7 +55,7 @@ Builds `dist/` (the page with hashed file names, the manifests, the service work
 
 ## Dictionaries
 
-The words come from [descaps-words](https://github.com/jocgir/descaps-words), the lists Pigment shares with [Ensemble](https://github.com/jocgir/ensemble), the word game of descaps.ca: one source, so that a word Ensemble takes is a word Pigment knows. `package.json` pins a tagged version; the build copies its lists into `public/dict/`, and its `meta.json` (letters, flags, counts) is in app.js. What is Pigment's own is in `shared/langs.ts`: each language's keyboard, the examples of the kinds of words that can be left out, and the first game shown.
+The words come from [descaps-words](https://github.com/jocgir/descaps-words), the lists Pigment shares with [Ensemble](https://github.com/jocgir/ensemble), the word game of descaps.ca: one source, so that a word Ensemble takes is a word Pigment knows. `package.json` pins a tagged version; the build copies its lists into `public/dict/`, and its `meta.json` (letters, flags, counts) is in app.js. What is Pigment's own is in `shared/langs.ts`: each language's keyboard, and the examples of the kinds of words that can be left out.
 
 To change the words, change them in descaps-words, tag a version, then move Pigment to it (`npm install github:jocgir/descaps-words#vX.Y.Z`); the tests say whether the examples still hold.
 

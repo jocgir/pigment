@@ -106,6 +106,6 @@ export function frame(s: State): string {
 </section>
 
 <footer class="band">
-  <div class="wrap">${h('footer.sources', { sources })} ${h('footer.sample')} ${h('footer.code')}</div>
+  <div class="wrap">${h('footer.sources', { sources })} ${h('footer.code')}</div>
 </footer>`;
 }

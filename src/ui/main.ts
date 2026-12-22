@@ -11,9 +11,9 @@ import { lang, onLang, setLang, tx, useLang } from './lang.ts';
 import { frame } from './page.ts';
 import { colourOfKey, pos, renderBoard, setPos, tileKeys } from './board.ts';
 import { candidateWords, current, render, renderList, showMore, suggest, update } from './results.ts';
-import { load, remember, save, undo, type State } from './state.ts';
+import { load, remember, save, show, undo, type State } from './state.ts';
 
-let s: State = load(lang());
+const s: State = load(lang());
 
 const app = $('app');
 const describe = (): void => {
@@ -29,6 +29,8 @@ function draw(): void {
   renderBoard(s);
   render(s);
 }
+/** After a change to the word being typed: saved, and the board drawn. */
+const typed = (): void => { save(s); renderBoard(s); };
 /** After a change to the game: saved, the board drawn, the results worked out again. */
 const changed = (): Promise<void> => { save(s); renderBoard(s); return update(s); };
 
@@ -53,14 +55,14 @@ function key(k: string): void {
     if (c.length !== L) { say(tx('msg.needLetters', { n: L })); return; }
     commit(c); return;
   }
-  if (k === 'Backspace') { s.cur = pos != null ? c.slice(0, pos) + c.slice(pos + 1) : c.slice(0, -1); renderBoard(s); return; }
+  if (k === 'Backspace') { s.cur = pos != null ? c.slice(0, pos) + c.slice(pos + 1) : c.slice(0, -1); typed(); return; }
   if (k === 'ArrowLeft') { setPos(Math.max(0, (pos ?? c.length) - 1)); renderBoard(s); return; }
   if (k === 'ArrowRight') { setPos(pos == null || pos + 1 >= c.length ? null : pos + 1); renderBoard(s); return; }
   const letter = gameLetter(k, WORD_LANGS[s.words].letters);
   if (!letter) return;
   if (pos != null) { s.cur = c.slice(0, pos) + letter + c.slice(pos + 1); setPos(pos + 1 >= s.cur.length ? null : pos + 1); }
   else if (c.length < L) s.cur += letter;
-  renderBoard(s); say('');
+  typed(); say('');
 }
 
 /** Sets a tile's colour; `next` moves to the following tile, `keyboard` keeps the focus on the board. */
@@ -119,11 +121,11 @@ document.addEventListener('click', e => {
   if (pick && pick.dataset.w!.length === s.len) { commit(pick.dataset.w!); $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (t.closest('#more')) { showMore(s); return; }
   if (t.closest('#undo')) {
-    const before = undo();
-    if (!before) { say(tx('msg.nothingToUndo')); return; }
-    const relang = before.words !== s.words;
-    s = before; setPos(null); say('');
-    if (relang) draw();
+    const { words, len } = s;
+    if (!undo(s)) { say(tx('msg.nothingToUndo')); return; }
+    setPos(null); say('');
+    if (s.words !== words) draw();
+    else if (s.len !== len) $<HTMLSelectElement>('len').value = `${s.len}`;
     changed(); return;
   }
   if (t.closest('#clear-colours')) {
@@ -139,13 +141,12 @@ document.addEventListener('change', e => {
   switch (t.id) {
     case 'hard': s.hard = t.checked; save(s); suggest(s); break;
     case 'rare': s.rare = t.checked; save(s); renderList(s); break;
-    case 'len': remember(s); s.len = +t.value; s.rows = []; s.cur = ''; setPos(null); say(''); changed(); break;
+    case 'len': show(s, s.words, +t.value); setPos(null); say(''); changed(); break;
     case 'words': {
-      remember(s);
-      s.words = t.value;
-      // The same length when the language has it, else its first; the rows played are another game.
-      if (!WORD_LANGS[s.words].lengths[s.len]) s.len = +Object.keys(WORD_LANGS[s.words].lengths)[0];
-      s.rows = []; s.cur = ''; setPos(null);
+      // The same length when the language has it, else its first.
+      const { lengths } = WORD_LANGS[t.value];
+      show(s, t.value, lengths[s.len] ? s.len : +Object.keys(lengths)[0]);
+      setPos(null);
       draw(); say(''); changed();
       break;
     }

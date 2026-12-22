@@ -27,8 +27,6 @@ export interface WordLang extends WordList {
   layout: Layout;
   /** Examples of each flag, in this language: « PORTS, MERES ». */
   examples: Partial<Record<Flag, string>>;
-  /** The example game a first visit shows: a guess and the answer it was played against. */
-  sample: [guess: string, answer: string];
 }
 export type WordLangs = Record<string, WordLang>;
 
