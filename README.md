@@ -68,3 +68,7 @@ To change the words, change them in descaps-words, tag a version, then move Pigm
 
 - **For the page**: add its catalog to `locales/ui/` (the tests say what is missing) once descaps-common knows the language.
 - **For the words**: add it to descaps-words, then say in `shared/langs.ts` how Pigment plays it. The tests say what is missing.
+
+## Automatic deploy
+
+Every merge to `main` is deployed by GitHub Actions (the `deploy` job of `.github/workflows/tests.yml`) once the tests pass. `npm run deploy` still works by hand. The repository needs these Actions secrets: `CLOUDFLARE_API_TOKEN` (permissions: Cloudflare Pages Edit) and `CLOUDFLARE_ACCOUNT_ID`.

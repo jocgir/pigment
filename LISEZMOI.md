@@ -68,3 +68,7 @@ Pour changer les mots, changez-les dans descaps-words, taguez une version, puis 
 
 - **Pour la page** : ajoutez son catalogue dans `locales/ui/` (les tests disent ce qui manque), une fois que descaps-common connaît la langue.
 - **Pour les mots** : ajoutez-la à descaps-words, puis dites dans `shared/langs.ts` comment Pigment la joue. Les tests disent ce qui manque.
+
+## Déploiement automatique
+
+Chaque fusion dans `main` est déployée par GitHub Actions (la tâche `deploy` de `.github/workflows/tests.yml`) une fois les tests réussis. `npm run deploy` fonctionne toujours à la main. Le dépôt a besoin de ces secrets Actions : `CLOUDFLARE_API_TOKEN` (permissions : Cloudflare Pages Edit) et `CLOUDFLARE_ACCOUNT_ID`.
