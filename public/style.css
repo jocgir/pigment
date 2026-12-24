@@ -49,7 +49,7 @@ header {
 header .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 12px 16px;
   align-items: center;
   justify-content: space-between;
 }
@@ -156,10 +156,53 @@ header select option {
   color: inherit;
   border-color: currentColor;
 }
+/* Tight enough for the whole bar to hold on one line at 1280 pixels, in French. */
+header .ctl {
+  gap: 8px;
+}
 header .btn {
+  padding: 0 10px;
   background: transparent;
   color: #fff;
   border-color: rgba(255, 255, 255, 0.55);
+}
+header .btn.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.22);
+}
+/* No padding: a click on the dialog itself is on its backdrop. */
+#settings {
+  width: min(360px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+}
+#settings::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+#settings form {
+  padding: 20px;
+}
+#settings fieldset {
+  margin: 12px 0 8px;
+  padding: 0;
+  border: 0;
+}
+#settings legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--mut);
+}
+#settings .opt {
+  min-height: 44px;
+  margin: 0;
 }
 /* The language menu (descaps-common/ui) on the green bar. */
 header {
@@ -463,30 +506,6 @@ main .grid {
 #kb button.k2 {
   background: var(--g);
   color: #fff;
-}
-#lay {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--mut);
-}
-#lay button {
-  border: 0;
-  background: none;
-  color: inherit;
-  font:
-    600 13px Inter,
-    sans-serif;
-  padding: 6px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-#lay button[aria-pressed="true"] {
-  background: var(--key);
-  color: var(--keyink);
 }
 .msg {
   min-height: 22px;

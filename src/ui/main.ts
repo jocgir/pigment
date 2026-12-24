@@ -29,7 +29,7 @@ import { lang, onLang, setLang, tx, useLang } from './lang.ts';
 import { frame } from './page.ts';
 import { colourOfKey, pos, renderBoard, setPos, tileKeys } from './board.ts';
 import { candidateWords, current, render, renderList, showMore, suggest, update } from './results.ts';
-import { keepWord, load, remember, save, show, undo, type State } from './state.ts';
+import { keepWord, load, pickLayout, remember, save, show, undo, type State } from './state.ts';
 
 const s: State = load(lang());
 
@@ -173,9 +173,11 @@ function setTile(ri: number, i: number, v: Colour, next = false, keyboard = fals
 
 document.addEventListener('keydown', e => {
   const t = e.target as Element;
+  // Nothing is typed on the board from the settings, wherever the focus is.
+  if ($<HTMLDialogElement>('settings').open) return;
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
-  // A guess's buttons take their own Enter, which does not validate the word typed.
-  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button, #help button, #own button, #own a')) return;
+  // These buttons take their own Enter, which does not validate the word typed.
+  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button, #help button, #own button, #own a, #open-settings')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!,
@@ -216,11 +218,14 @@ document.addEventListener('click', e => {
     if (me.detail === 0) focusFound();
     return;
   }
-  const lay = t.closest<HTMLElement>('#lay button');
-  if (lay) {
-    s.layout = lay.dataset.layout as Layout;
-    save(s);
-    renderBoard(s);
+  if (t.closest('#open-settings')) {
+    $<HTMLDialogElement>('settings').showModal();
+    document.querySelector<HTMLElement>('#settings input:checked')?.focus();
+    return;
+  }
+  // The dialog itself is only clicked around its content, on the backdrop.
+  if (t.id === 'settings') {
+    (t as HTMLDialogElement).close();
     return;
   }
   const del = t.closest<HTMLElement>('[data-del]');
@@ -354,6 +359,12 @@ document.addEventListener('change', e => {
   if (t.dataset.exclude) {
     s.exclude[t.dataset.exclude as Flag] = t.checked;
     void changed();
+    return;
+  }
+  if (t.name === 'layout') {
+    pickLayout(s, (t.value || null) as Layout | null);
+    save(s);
+    renderBoard(s);
     return;
   }
   switch (t.id) {
