@@ -280,12 +280,45 @@ export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Ro
 }
 
 const allGreen = (r: Row): boolean => /^2+$/.test(r.p);
-/** Whether only the dictionary makes a tile green: the player set no green for that letter in that place. */
-const onlyDictionary = (rows: readonly Row[], r: Row, i: number): boolean =>
-  r.u?.[i] === '9' && !rows.some(o => o.w[i] === r.w[i] && +o.p[i] === GREEN && settled(o, i));
-const sure = (rows: readonly Row[], r: Row): boolean => [...r.w].every((_, i) => !onlyDictionary(rows, r, i));
+/**
+ * The letters green in each place whatever the dictionary holds, from the tiles settled by the player alone: their greens,
+ * and the letters that have only as many places left as the answer has them at least. A place is closed to a letter by
+ * its own yellow or grey there, or by another letter's green, those found here included.
+ */
+function provenGreens(rows: readonly Row[]): Set<string>[] {
+  const greens = [...(rows[0]?.w ?? '')].map(() => new Set<string>()),
+    closed = greens.map(() => new Set<string>()),
+    // How many times the answer has each letter, at least: as many as one guess has it green or yellow.
+    least = new Map<string, number>();
+  for (const r of rows) {
+    const times = new Map<string, number>();
+    [...r.w].forEach((c, i) => {
+      if (!settled(r, i)) return;
+      (+r.p[i] === GREEN ? greens : closed)[i].add(c);
+      if (+r.p[i] !== GREY) times.set(c, (times.get(c) ?? 0) + 1);
+    });
+    for (const [c, n] of times) least.set(c, Math.max(n, least.get(c) ?? 0));
+  }
+  for (let more = true; more; ) {
+    more = false;
+    for (const [c, n] of least) {
+      // The greens of the letter count among its places: one of them may be the letter that a yellow tells.
+      const places = greens.filter((g, i) => (g.size ? g.has(c) : !closed[i].has(c)));
+      if (places.length !== n || places.every(g => g.has(c))) continue;
+      for (const g of places) g.add(c);
+      more = true;
+    }
+  }
+  return greens;
+}
 
-/** The word found, when a guess (wherever it is on the board) is all green by what the player entered, else null. */
+/** Whether no tile of an all green guess is green because of the dictionary alone. */
+function sure(rows: readonly Row[], r: Row): boolean {
+  const greens = provenGreens(rows);
+  return [...r.w].every((c, i) => r.u?.[i] !== '9' || greens[i].has(c));
+}
+
+/** The word found, when a guess (wherever it is on the board) is all green and what the player entered proves it, else null. */
 export const solved = (rows: readonly Row[]): string | null => rows.find(r => allGreen(r) && sure(rows, r))?.w ?? null;
 
 /**
