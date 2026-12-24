@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 type Saved = typeof import('../src/ui/state.ts');
 let visits = 0;
 const visit = (): Promise<Saved> => import(`../src/ui/state.ts?visit=${++visits}`) as Promise<Saved>;
-let { keepWord, load, ownWords, remember, save, show, undo } = await visit();
+let { keepWord, layoutOf, layoutsFor, load, ownWords, pickLayout, remember, save, show, undo } = await visit();
 
 const store = new Map<string, string>();
 const storage = {
@@ -29,11 +29,11 @@ const RAIES = { w: 'RAIES', p: '00110' },
 beforeEach(async () => {
   use(storage);
   store.clear();
-  ({ load, remember, save, show, undo } = await visit());
+  ({ layoutOf, layoutsFor, load, pickLayout, remember, save, show, undo } = await visit());
 });
 
 test('a first visit: an empty board, in the language of the page when it has words', () => {
-  assert.deepEqual(load('fr'), { words: 'fr', len: 5, rows: [], cur: '', hard: false, rare: true, exclude: { proper: true } });
+  assert.deepEqual(load('fr'), { words: 'fr', len: 5, rows: [], cur: '', hard: false, rare: true, layouts: {}, exclude: { proper: true } });
   assert.equal(load('ja').words, 'en');
 });
 
@@ -53,7 +53,16 @@ test('each language and length keeps its game and the word being typed; the opti
   show(s, 'fr', 6);
   save(s);
   ({ load } = await visit());
-  assert.deepEqual(load('en'), { words: 'fr', len: 6, rows: [MAISON], cur: 'C', hard: true, rare: true, exclude: { proper: true } });
+  assert.deepEqual(load('en'), {
+    words: 'fr',
+    len: 6,
+    rows: [MAISON],
+    cur: 'C',
+    hard: true,
+    rare: true,
+    layouts: {},
+    exclude: { proper: true },
+  });
 });
 
 test('undo across games: it goes back to the game changed, and leaves the others and the options as they are', () => {
@@ -93,7 +102,7 @@ test('the game of an earlier version becomes the game of its language and length
     cur: 'AB',
     hard: true,
     rare: false,
-    layout: 'qwerty',
+    layouts: { fr: 'qwerty' },
     exclude: { plural: true },
   });
   show(s, 'fr', 5);
@@ -228,4 +237,58 @@ test("the player's own words: one list per language and length, apart from the g
   put('pigment:own:fr-5', { words: 'KRAFT' });
   assert.deepEqual(ownWords('fr', 5), []);
   assert.deepEqual(load('fr').rows, []);
+});
+
+test('the keyboard is automatic: each language of words has its own, whatever the page is in', () => {
+  const s = load('ja');
+  const own = { fr: 'azerty', en: 'qwerty', es: 'qwertyEs', pt: 'qwerty', de: 'qwertz', it: 'qwerty' };
+  for (const [words, layout] of Object.entries(own)) {
+    show(s, words, 5);
+    assert.equal(layoutOf(s), layout, words);
+    assert.deepEqual(layoutsFor(words), words === 'es' ? ['qwertyEs'] : ['qwerty', 'azerty', 'qwertz'], words);
+  }
+});
+
+test('a keyboard picked for a language of words leaves the others automatic; back to automatic forgets it', async () => {
+  let s = load('fr');
+  pickLayout(s, 'qwerty');
+  show(s, 'de', 5);
+  assert.equal(layoutOf(s), 'qwertz');
+  pickLayout(s, 'azerty');
+  save(s);
+  ({ layoutOf, load, pickLayout, save, show } = await visit());
+  s = load('en');
+  assert.deepEqual([s.words, layoutOf(s)], ['de', 'azerty']);
+  show(s, 'fr', 5);
+  assert.equal(layoutOf(s), 'qwerty');
+  pickLayout(s, null);
+  assert.equal(layoutOf(s), 'azerty');
+  save(s);
+  assert.deepEqual(load('en').layouts, { de: 'azerty' });
+});
+
+test('the single keyboard of earlier versions is kept for the language shown last; the others become automatic', () => {
+  put('pigment', { words: 'fr', len: 5, layout: 'qwerty' });
+  const s = load('en');
+  assert.equal(layoutOf(s), 'qwerty');
+  show(s, 'de', 5);
+  assert.equal(layoutOf(s), 'qwertz');
+  save(s);
+  assert.equal('layout' in JSON.parse(store.get('pigment')!), false);
+  assert.deepEqual(load('en').layouts, { fr: 'qwerty' });
+});
+
+test('a damaged keyboard is ignored, and the valid ones stay', () => {
+  for (const layout of ['dvorak', 'qwertyEs', 'toString', 3, null, ['qwerty'], {}]) {
+    put('pigment', { words: 'fr', len: 5, layout });
+    assert.deepEqual(load('fr').layouts, {}, JSON.stringify(layout));
+  }
+  put('pigment', { words: 'xx', len: 5, layout: 'qwerty' });
+  assert.deepEqual(load('fr').layouts, {});
+  for (const layouts of ['qwerty', 3, null, [], ['qwerty']]) {
+    put('pigment', { words: 'fr', len: 5, layouts });
+    assert.deepEqual(load('fr').layouts, {}, JSON.stringify(layouts));
+  }
+  put('pigment', { words: 'fr', len: 5, layouts: { fr: 'qwerty', de: 'dvorak', es: 'qwerty', xx: 'qwerty', toString: 'qwerty' } });
+  assert.deepEqual(load('fr').layouts, { fr: 'qwerty' });
 });

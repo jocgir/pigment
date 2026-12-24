@@ -1,10 +1,9 @@
 // The board (the rows played, then the word being typed) and the on-screen keyboard.
 import { GREEN, YELLOW, GREY, type Colour } from '../../shared/feedback.ts';
-import { cleared, LAYOUTS, notEntered, solved, toCheck, yellowOrGreen, type Layout, type Row } from '../../shared/words.ts';
-import { WORD_LANGS } from './dictionaries.ts';
+import { cleared, LAYOUTS, notEntered, solved, toCheck, yellowOrGreen, type Row } from '../../shared/words.ts';
 import { $, esc } from './dom.ts';
 import { h, tx } from './lang.ts';
-import type { State } from './state.ts';
+import { layoutOf, type State } from './state.ts';
 
 /** The letter being corrected in the word typed, or null to type at its end. */
 export let pos: number | null = null;
@@ -25,18 +24,6 @@ export function colourOfKey(key: string): Colour | null {
 }
 
 const COLOUR_NAMES = ['grey', 'yellow', 'green'] as const;
-
-/** The keyboards that have the game's letters, and no other (the Spanish one, with Ñ, is for Spanish only). */
-export const layoutsFor = (words: string): Layout[] => {
-  const letters = [...WORD_LANGS[words].letters].sort().join('');
-  return (Object.keys(LAYOUTS) as Layout[]).filter(l => [...LAYOUTS[l].join('').replace(/[<>]/g, '')].sort().join('') === letters);
-};
-/** The keyboard shown: the one chosen when it has the game's letters, else the language's own. */
-export function layoutOf(s: State): Layout {
-  const ok = layoutsFor(s.words);
-  return s.layout && ok.includes(s.layout) ? s.layout : WORD_LANGS[s.words].layout;
-}
-const LAYOUT_NAMES: Record<Layout, string> = { qwerty: 'QWERTY', azerty: 'AZERTY', qwertz: 'QWERTZ', qwertyEs: 'QWERTY' };
 
 /**
  * Sizes the board: the tiles as large as fits, up to 62 pixels, beside the guess's buttons (« × », and « ✓ » while some
@@ -93,9 +80,8 @@ export function renderBoard(s: State): void {
     [...r.w].forEach((c, i) => {
       if (!notEntered(r, i)) best[c] = Math.max(best[c] ?? -1, +r.p[i]);
     });
-  const layout = layoutOf(s),
-    off = over ? ' aria-disabled="true"' : '';
-  $('kb').innerHTML = LAYOUTS[layout]
+  const off = over ? ' aria-disabled="true"' : '';
+  $('kb').innerHTML = LAYOUTS[layoutOf(s)]
     .map(
       row =>
         `<div>${[...row]
@@ -109,9 +95,4 @@ export function renderBoard(s: State): void {
           .join('')}</div>`,
     )
     .join('');
-  const choices = layoutsFor(s.words);
-  $('lay').innerHTML =
-    choices.length > 1
-      ? `${h('play.layoutLabel')} ${choices.map(l => `<button data-layout="${l}" aria-pressed="${l === layout}">${LAYOUT_NAMES[l]}</button>`).join('')}`
-      : '';
 }

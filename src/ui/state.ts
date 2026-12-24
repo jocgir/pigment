@@ -3,7 +3,7 @@
 // Kept in this browser (localStorage): 'pigment' has the language and length shown last and the options, and
 // 'pigment:<lang>-<length>' each game; 'pigment:own:<lang>-<length>' has the player's own words. One key per game, so that a damaged one, or another tab, leaves the others alone.
 import { langOf, type LangChoice } from 'descaps-common/i18n';
-import type { Flag, Layout, Row } from '../../shared/words.ts';
+import { LAYOUTS, type Flag, type Layout, type Row } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 
 /** What is kept for each language and length. */
@@ -21,8 +21,8 @@ export interface State extends Game {
   hard: boolean;
   /** Show the rare words in the list. */
   rare: boolean;
-  /** The keyboard chosen; the language's own when unset. */
-  layout?: Layout;
+  /** The keyboard picked for each language of words; a language without one is automatic: its own keyboard. */
+  layouts: Record<string, Layout>;
   /** The kinds of words left out (proper nouns by default). */
   exclude: Partial<Record<Flag, boolean>>;
 }
@@ -72,6 +72,24 @@ function gameIn(data: Record<string, unknown> | null, words: string, len: number
   };
 }
 
+/** The keyboards that have all the letters of a language, and no other (the Spanish one, with Ñ, is for Spanish only). */
+export const layoutsFor = (words: string): Layout[] => {
+  const letters = [...WORD_LANGS[words].letters].sort().join('');
+  return (Object.keys(LAYOUTS) as Layout[]).filter(l => [...LAYOUTS[l].join('').replace(/[<>]/g, '')].sort().join('') === letters);
+};
+/** The keyboard shown: the one picked for the language of the words, else that language's own. */
+export const layoutOf = (s: State): Layout => s.layouts[s.words] ?? WORD_LANGS[s.words].layout;
+/** Picks a keyboard for the language of the words, and for it only; null goes back to automatic. */
+export function pickLayout(s: State, layout: Layout | null): void {
+  if (layout) s.layouts[s.words] = layout;
+  else delete s.layouts[s.words];
+}
+/** The keyboards in some saved data, without those that do not suit their language. */
+const layoutsIn = (data: unknown): Record<string, Layout> =>
+  Object.fromEntries(
+    Object.entries(data ?? {}).filter(([words, l]) => Object.hasOwn(WORD_LANGS, words) && layoutsFor(words).includes(l as Layout)),
+  );
+
 /** The state of the last visit; on a first one, an empty board, in the page's language when it has words, else English. */
 export function load(pageLang: LangChoice): State {
   const saved = read(KEY),
@@ -85,9 +103,10 @@ export function load(pageLang: LangChoice): State {
     cur: '',
     hard: saved?.hard === true,
     rare: saved?.rare !== false,
+    // Before there was a keyboard per language, one was for all: it is kept for the language shown last.
+    layouts: layoutsIn(saved?.layouts ?? (known ? { [words]: saved.layout } : null)),
     exclude: saved?.exclude && typeof saved.exclude === 'object' ? saved.exclude : { proper: true },
   };
-  if (saved?.layout) s.layout = saved.layout as Layout;
   // Before there was a game per length, the only one was with the options: it becomes the game of its language and length.
   const own = read(gameKey(words, len));
   const old = !own && Array.isArray(saved?.rows) && Number(saved.len) === len;

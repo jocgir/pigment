@@ -1,15 +1,15 @@
 // The page's frame, drawn in the page's language: the top bar, the board, the suggestions, the list, the letter map,
-// the explanations and the footer. Drawn again when the language changes; the parts that follow the game are filled
+// the explanations, the footer and the settings. Drawn again when the language changes; the parts that follow the game are filled
 // by board.ts and results.ts.
 import { LANG_NAMES, formatList, type Lang } from 'descaps-common/i18n';
 import { langPicker } from 'descaps-common/ui';
 import { appSwitcher } from 'descaps-common/ui/apps';
-import type { Flag } from '../../shared/words.ts';
+import type { Flag, Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { esc } from './dom.ts';
 import { h, lang, tx } from './lang.ts';
 import { tileKeys } from './board.ts';
-import type { State } from './state.ts';
+import { layoutsFor, type State } from './state.ts';
 
 /** The logo: three tiles, grey, yellow and green. Also the favicon and the home-screen icon (scripts/pwa.mjs). */
 export const LOGO =
@@ -40,6 +40,36 @@ export function exclusions(s: State): string {
     .join('');
 }
 
+const GEAR =
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
+
+const LAYOUT_NAMES: Record<Layout, string> = { qwerty: 'QWERTY', azerty: 'AZERTY', qwertz: 'QWERTZ', qwertyEs: 'QWERTY' };
+
+/** The settings, in a modal dialog: the keyboard for the language of the words. With only one possible, it is just named. */
+function settings(s: State): string {
+  const layouts = layoutsFor(s.words),
+    picked = s.layouts[s.words],
+    own = LAYOUT_NAMES[WORD_LANGS[s.words].layout];
+  const choice = (value: string, name: string, checked: boolean): string =>
+    `<label class="opt"><input type="radio" name="layout" value="${value}"${checked ? ' checked' : ''}> ${name}</label>`;
+  return `
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">${h('settings.title')}</h2>
+    <fieldset>
+      <legend>${h('settings.keyboard', { language: wordLangName(s.words) })}</legend>
+      ${
+        layouts.length > 1
+          ? choice('', h('settings.automatic', { keyboard: own }), !picked) +
+            layouts.map(l => choice(l, LAYOUT_NAMES[l], l === picked)).join('')
+          : `<p>${own}</p>`
+      }
+    </fieldset>
+    <button class="btn">${h('settings.close')}</button>
+  </form>
+</dialog>`;
+}
+
 export function frame(s: State): string {
   const langs = Object.keys(WORD_LANGS);
   const lengths = Object.keys(WORD_LANGS[s.words].lengths).map(Number);
@@ -56,6 +86,7 @@ export function frame(s: State): string {
       <button class="btn" id="clear-colours">${h('controls.clearColours')}</button>
       <button class="btn" id="reset">${h('controls.reset')}</button>
       ${langPicker(lang(), { label: tx('layout.language'), className: 'lang' })}
+      <button class="btn icon" id="open-settings" aria-haspopup="dialog" aria-label="${h('settings.title')}" title="${h('settings.title')}">${GEAR}</button>
     </div>
   </div>
 </header>
@@ -74,7 +105,6 @@ export function frame(s: State): string {
         </div>
       </div>
       <div id="kb" aria-label="${h('play.keyboard')}"></div>
-      <div id="lay" role="group" aria-label="${h('play.layout')}"></div>
     </div>
 
     <aside class="panel">
@@ -155,5 +185,6 @@ export function frame(s: State): string {
 
 <footer class="band">
   <div class="wrap">${h('footer.sources', { sources })} ${h('footer.code')}</div>
-</footer>`;
+</footer>
+${settings(s)}`;
 }
