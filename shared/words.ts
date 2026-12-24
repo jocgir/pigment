@@ -3,7 +3,7 @@
 // concatenated (no separator: each is L letters), most common first; and <lang>-<L>.f.txt, one character per word
 // whose code minus 48 is its flags (feminine, plural, conjugated verb, proper noun). descaps-words' meta.json says
 // what each language has; shared/langs.ts how Pigment plays it.
-import { feedback, GREEN, GREY, YELLOW, type Colour } from './feedback.ts';
+import { certainTiles, feedback, GREEN, GREY, YELLOW, type Colour } from './feedback.ts';
 
 /** What a word may be, for the games that refuse it as an answer. */
 export const FLAGS = { feminine: 1, plural: 2, conjugated: 4, proper: 8 } as const;
@@ -76,7 +76,7 @@ export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boo
  * A row of the board: the word played, its colours, and what is known of each tile, if not all are settled:
  * « 0 » settled (coloured by the player, or certain when the word was added), « 1 » still to check; or deduced from the
  * other guesses: « 2 » the colour a green tile tells (a yellow may still be green), « 3 » a yellow that is certain,
- * « 4 » yellow or green, not known which (its colour stays grey).
+ * « 4 » yellow or green, not known which (its colour stays grey), which the possible words may tell too.
  * After « Clear colours », a tile without a colour is not a grey one: « 5 » not entered yet; « 6 », « 7 » and « 8 » are
  * such tiles deduced as « 2 », « 3 » and « 4 », to be « not entered » again when the deduction is taken back.
  */
@@ -184,6 +184,50 @@ export function removeRow(rows: readonly Row[], row: number): Row[] {
   );
 }
 
+/**
+ * The rows with a word added, coloured as far as the possible words tell. Without any (none fits, or the dictionary is
+ * not there), what the green and yellow tiles of the other guesses tell of its letters.
+ */
+export function addWord(rows: readonly Row[], word: string, words: readonly string[]): Row[] {
+  const { pattern, unsure } = certainTiles(word, words),
+    all = [...rows, { w: word, p: pattern, u: unsure }];
+  if (words.length) return all;
+  // Only the word added is filled in: the other rows stay as they are.
+  return [...rows, [...new Set(word)].reduce<Row[]>(deduce, all)[rows.length]];
+}
+
+/**
+ * Works out again the « yellow or green » tiles after another guess changed: a tile to check is one when no word that fits
+ * the guesses before it colours it grey; one that neither those words nor a letter's tiles tell any more is to check
+ * again. Guesses whose colours were cleared are left to what the letters tell.
+ */
+export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Row[] {
+  const out = [...rows],
+    open = (r: Row): r is Required<Row> => /[14]/.test(r.u ?? ''),
+    last = rows.map(open).lastIndexOf(true);
+  if (last < 0) return out;
+  let words = d.words.filter((_, i) => !(d.flags[i] & exclude));
+  rows.slice(0, last + 1).forEach((r, n) => {
+    if (open(r)) {
+      const { pattern, unsure } = certainTiles(r.w, words),
+        p = [...r.p],
+        u = [...r.u];
+      const neverGrey = (i: number): boolean => unsure[i] === '4' || (unsure[i] === '0' && +pattern[i] !== GREY);
+      [...r.w].forEach((c, i) => {
+        if (u[i] === '1' && neverGrey(i)) u[i] = '4';
+        else if (u[i] === '4' && !neverGrey(i)) {
+          const alone = deduce(rows, c)[n];
+          p[i] = alone.p[i];
+          u[i] = alone.u![i];
+        }
+      });
+      out[n] = { ...r, p: p.join(''), u: u.join('') };
+    }
+    if (n < last) words = words.filter(fitting([out[n]]));
+  });
+  return out;
+}
+
 /** What a tile's colour may be, when it is not exactly the one it shows: null for any, else the colours. */
 function accepted(r: Row, i: number): string | null {
   if (notEntered(r, i)) return null;
@@ -191,13 +235,12 @@ function accepted(r: Row, i: number): string | null {
   return yellowOrGreen(r, i) || (r.u?.[i] === '6' && maybeGreen(r, i)) ? '12' : r.p[i];
 }
 
-/** The indexes of the words that fit every row and none of the excluded flags. */
-export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
+/** The test for a word that fits every row. */
+function fitting(rows: readonly Row[]): (answer: string) => boolean {
   // The rows whose colours are all known, nearly all of them, take one comparison of strings; the others, one per tile
   // that tells something, and none at all when nothing is entered.
   const exact: Row[] = [],
-    open: { w: string; tiles: (readonly [i: number, colours: string])[] }[] = [],
-    out: number[] = [];
+    open: { w: string; tiles: (readonly [i: number, colours: string])[] }[] = [];
   for (const r of rows) {
     const may = [...r.p].map((_, i) => accepted(r, i));
     if (may.every((c, i) => c === r.p[i])) exact.push(r);
@@ -207,11 +250,14 @@ export function candidates(d: Dictionary, rows: readonly Row[], exclude: number)
     const real = feedback(w, answer);
     return tiles.every(([i, colours]) => colours.includes(real[i]));
   };
-  for (let i = 0; i < d.words.length; i++) {
-    if (d.flags[i] & exclude) continue;
-    const w = d.words[i];
-    if (exact.every(r => feedback(r.w, w) === r.p) && open.every(r => fits(r.w, r.tiles, w))) out.push(i);
-  }
+  return answer => exact.every(r => feedback(r.w, answer) === r.p) && open.every(r => fits(r.w, r.tiles, answer));
+}
+
+/** The indexes of the words that fit every row and none of the excluded flags. */
+export function candidates(d: Dictionary, rows: readonly Row[], exclude: number): number[] {
+  const fits = fitting(rows),
+    out: number[] = [];
+  for (let i = 0; i < d.words.length; i++) if (!(d.flags[i] & exclude) && fits(d.words[i])) out.push(i);
   return out;
 }
 
