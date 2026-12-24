@@ -424,6 +424,81 @@ test('all green, each tile set by the player or known from their greens: found, 
   assert.deepEqual([solved(twice), toConfirm(twice)], [null, 0]);
 });
 
+test('all green, a letter with only as many places left as the answer has it: found, without a question', () => {
+  const state = (rows: Row[]) => [solved(rows), toConfirm(rows)];
+  // L is yellow in places 3 and 4, and the others are green: only place 1 is left.
+  const before = addWord(played(['SORTIE', '001011'], ['PILIER', '021022'], ['GICLER', '120122']), 'LIGUER', ['LIGUER', 'LINGER']);
+  assert.deepEqual(state(before), [null, null], 'G and U are still to check');
+  const one = colourTile(before, 3, 2, 2);
+  assert.deepEqual(state(one), [null, null], 'U is still to check');
+  const rows = colourTile(one, 3, 3, 2);
+  assert.equal(rows[3].u?.[0], '9');
+  assert.deepEqual(state(rows), ['LIGUER', null]);
+  // A colour changed or a guess removed takes the conclusion back.
+  assert.deepEqual(state(colourTile(colourTile(rows, 1, 2, 0), 2, 3, 0)), [null, 3], 'no yellow L any more');
+  assert.deepEqual(state(colourTile(rows, 3, 3, 1)), [null, null], 'a tile corrected');
+  assert.deepEqual(state(removeRow(removeRow(rows, 1), 1)), [null, 1], 'the guesses with the L removed');
+  // Two places left for the N: the dictionary alone chooses.
+  assert.deepEqual(state(addWord(played(['CRIME', '22002'], ['NOTCH', '10010']), 'CRANE', ['CRANE'])), [null, 2]);
+  // One place found leaves only one to another letter: N in 4, then A in 3.
+  assert.deepEqual(state(addWord(played(['CRIME', '22002'], ['TANGO', '01100'], ['MOUSA', '00001']), 'CRANE', ['CRANE'])), ['CRANE', null]);
+});
+
+test('all green, letters there twice: a green may already be the one that a yellow tells', () => {
+  const state = (rows: Row[]) => [solved(rows), toConfirm(rows)];
+  // The L in place 4 is enough for the yellow one of LUNDI: nothing says that there is one in place 3.
+  const once = played(['LUNDI', '10000'], ['HERLO', '22022']);
+  assert.deepEqual(state(addWord(once, 'HELLO', ['HELLO'])), [null, 2]);
+  // Two in one guess: the answer has two, and only places 3 and 4 are left.
+  const two = [...once, ...played(['LLAMA', '11000'])];
+  assert.deepEqual(state(addWord(two, 'HELLO', ['HELLO'])), ['HELLO', null]);
+  // A yellow in two guesses is not two letters.
+  assert.deepEqual(state(addWord([...once, ...played(['ALTAR', '01000'])], 'HELLO', ['HELLO'])), [null, 3]);
+});
+
+test('a guess found without a question is the answer, even one missing from the dictionary', () => {
+  let seed = 27;
+  const draw = (n: number): number => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % n;
+  };
+  // Few letters, so that they repeat.
+  const word = (): string => Array.from({ length: 5 }, () => 'ABCDE'[draw(5)]).join('');
+  let found = 0,
+    proven = 0,
+    doubtful = 0;
+  for (let game = 0; game < 6000; game++) {
+    const answer = word(),
+      d = parseDictionary(Array.from({ length: 40 }, word).join(''), '', 5, 40, LETTERS);
+    let rows: Row[] = [];
+    const check = (): void => {
+      const w = solved(rows),
+        asked = toConfirm(rows);
+      if (asked != null && rows[asked].w !== answer) doubtful++;
+      if (w == null) return;
+      assert.equal(w, answer, JSON.stringify(rows));
+      found++;
+      const r = rows.find(o => o.w === w && o.p === '22222')!;
+      if ([...r.w].some((c, i) => r.u?.[i] === '9' && !rows.some(o => o.w[i] === c && o.p[i] === '2' && o.u?.[i] === '0'))) proven++;
+    };
+    for (let n = 0; n < 5 && !solved(rows); n++) {
+      const fit = candidates(d, rows, 0).map(i => d.words[i]);
+      rows = addWord(rows, fit.length ? fit[draw(fit.length)] : word(), fit);
+      check();
+      // The player gives some of the tiles their true colour, sometimes all of them.
+      const real = feedback(rows[n].w, answer),
+        all = draw(2);
+      for (let i = 0; i < 5; i++)
+        if (all || draw(2)) {
+          rows = remark(d, colourTile(rows, n, i, +real[i] as Colour), 0);
+          check();
+        }
+    }
+  }
+  // The test says something: words found thanks to the places left, and guesses all green that are not the answer.
+  assert.ok(found > 100 && proven > 20 && doubtful > 20, `${found} ${proven} ${doubtful}`);
+});
+
 test('a tile that the dictionary made certain changed by the player: the others of that guess are to check, not those of the player', () => {
   const rows = addWord(played(['PLUIE', '00001']), 'CRANE', ['CRANE', 'CRAZE']);
   assert.deepEqual(shown(rows), ['00001', '2220.2']);

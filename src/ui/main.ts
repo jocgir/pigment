@@ -55,12 +55,16 @@ const typed = (): void => {
 };
 /** The word found, said under the board too: on a phone, the panel is below the keyboard. */
 let told = '';
+/** The word last added with tiles left to check, and the message that says so: it goes away with the last of them. */
+let checking = { word: '', text: '' };
+const leftToCheck = (r: Row): boolean => [...r.w].some((_, i) => toCheck(r, i) || yellowOrGreen(r, i));
 function tellFound(): void {
   const word = solved(s.rows),
     text = word ? tx('found.message', { word }) : '';
   if (text) say(text);
   else if (told && $('msg').textContent === told) say('');
   told = text;
+  if (checking.text && $('msg').textContent === checking.text && !s.rows.some(r => r.w === checking.word && leftToCheck(r))) say('');
   // All green, but only if the answer is in the dictionary: the player says.
   const asked = toConfirm(s.rows),
     question = asked == null ? '' : tx('confirm.question', { word: s.rows[asked].w });
@@ -109,6 +113,7 @@ function commit(word: string): void {
           ? tx('msg.someCertain', { n })
           : tx('msg.howToColour', k),
   );
+  checking = { word, text: n && n < s.len ? tx('msg.someCertain', { n }) : '' };
   void changed();
 }
 
