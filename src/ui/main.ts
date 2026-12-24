@@ -3,8 +3,22 @@
 import { bindLangPickers } from 'descaps-common/ui';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
-import { certainTiles, type Colour } from '../../shared/feedback.ts';
-import { clearColours, colourTile, gameLetter, removeRow, restIsGrey, type Flag, type Layout } from '../../shared/words.ts';
+import type { Colour } from '../../shared/feedback.ts';
+import {
+  addWord,
+  clearColours,
+  colourTile,
+  excludedFlags,
+  gameLetter,
+  remark,
+  removeRow,
+  restIsGrey,
+  toCheck,
+  yellowOrGreen,
+  type Flag,
+  type Layout,
+  type Row,
+} from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, say } from './dom.ts';
 import { lang, onLang, setLang, tx, useLang } from './lang.ts';
@@ -41,16 +55,22 @@ const changed = (): Promise<void> => {
   return update(s);
 };
 
-// Adding a word: the tiles that every possible word colours the same way are filled in; the others are left to check.
+/** The rows after a colour was set or taken back, with the « yellow or green » tiles the possible words tell. */
+const marked = (rows: Row[]): Row[] => {
+  const d = current();
+  return d ? remark(d, rows, excludedFlags(WORD_LANGS[s.words], s.exclude)) : rows;
+};
+
+// Adding a word: the tiles that every possible word colours the same way are filled in, those that none colours grey are
+// « yellow or green »; the others are left to check.
 function commit(word: string): void {
   const d = current();
   remember(s);
-  const sure =
-    d && d.words[0]?.length === s.len ? certainTiles(word, candidateWords()) : { pattern: '0'.repeat(s.len), unsure: '1'.repeat(s.len) };
-  s.rows.push({ w: word, p: sure.pattern, u: sure.unsure });
+  s.rows = addWord(s.rows, word, candidateWords());
   s.cur = '';
   setPos(null);
-  const n = [...sure.unsure].filter(c => c === '0').length,
+  const row = s.rows[s.rows.length - 1],
+    n = [...word].filter((_, i) => !toCheck(row, i) && !yellowOrGreen(row, i)).length,
     k = tileKeys();
   say(
     d && !d.set.has(word)
@@ -105,7 +125,7 @@ function setTile(ri: number, i: number, v: Colour, next = false, keyboard = fals
   const r = s.rows[ri];
   if (!r || (+r.p[i] === v && !next)) return;
   remember(s);
-  s.rows = colourTile(s.rows, ri, i, v);
+  s.rows = marked(colourTile(s.rows, ri, i, v));
   const fi = next && i < r.w.length - 1 ? i + 1 : i;
   void changed().then(() => {
     const n = document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${fi}"]`);
@@ -166,7 +186,7 @@ document.addEventListener('click', e => {
   const del = t.closest<HTMLElement>('[data-del]');
   if (del) {
     remember(s);
-    s.rows = removeRow(s.rows, +del.dataset.del!);
+    s.rows = marked(removeRow(s.rows, +del.dataset.del!));
     void changed();
     return;
   }
@@ -174,7 +194,7 @@ document.addEventListener('click', e => {
   if (rest) {
     const ri = +rest.dataset.rest!;
     remember(s);
-    s.rows = restIsGrey(s.rows, ri);
+    s.rows = marked(restIsGrey(s.rows, ri));
     say('');
     void changed();
     // With the keyboard, on to the next guess to settle, else to this one's tiles.

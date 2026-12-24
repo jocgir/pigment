@@ -10,6 +10,7 @@ import meta from 'descaps-words/meta.json' with { type: 'json' };
 import { PLAY, wordLangs } from '../shared/langs.ts';
 import { feedback, type Colour } from '../shared/feedback.ts';
 import {
+  addWord,
   candidates,
   clearColours,
   colourTile,
@@ -17,6 +18,7 @@ import {
   LAYOUTS,
   notEntered,
   parseDictionary,
+  remark,
   restIsGrey,
   toCheck,
   yellowOrGreen,
@@ -137,4 +139,52 @@ test('colours entered one by one, in any order, on cleared guesses: what is dedu
     }
   }
   assert.ok(either > 100 && certain > 100 && settled > 50 && twice > 10, `every kind was met: ${[either, certain, settled, twice]}`);
+});
+
+test('words added to a game: a tile that cannot be grey never drops the real answer, whatever is left to click', () => {
+  // The same draws at every run.
+  let seed = 20;
+  const draw = (n: number): number => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % n;
+  };
+  let either = 0;
+  for (const [code, len] of [
+    ['fr', 6],
+    ['en', 5],
+    ['es', 5],
+    ['pt', 7],
+  ] as const) {
+    const d = load(code, len);
+    for (let game = 0; game < 6; game++) {
+      const a = draw(d.words.length),
+        answer = d.words[a];
+      // The answer alone, as a dictionary: whether it is still possible is asked after each guess.
+      const alone = { ...d, words: [answer], flags: new Uint8Array(1) };
+      let rows: Row[] = [];
+      for (let k = 0; k < 5; k++) {
+        const possible = candidates(d, rows, 0);
+        // A possible word, as from the suggestions, or any other.
+        const w = d.words[draw(2) ? possible[draw(possible.length)] : draw(d.words.length)],
+          real = feedback(w, answer);
+        rows = addWord(
+          rows,
+          w,
+          possible.map(i => d.words[i]),
+        );
+        const it = (): string => `${code} ${answer}: ${JSON.stringify(rows)}`;
+        // The player colours the tiles with a dot, and leaves the « yellow or green » ones.
+        for (let i = 0; i < len; i++) {
+          if (yellowOrGreen(rows[k], i)) {
+            either++;
+            assert.notEqual(real[i], '0', it());
+          } else if (toCheck(rows[k], i)) rows = colourTile(rows, k, i, +real[i] as Colour);
+          else assert.equal(rows[k].p[i], real[i], it());
+        }
+        rows = remark(d, rows, 0);
+        assert.deepEqual(candidates(alone, rows, 0), [0], it());
+      }
+    }
+  }
+  assert.ok(either > 20, `the mark was met: ${either}`);
 });

@@ -27,26 +27,22 @@ export function feedback(guess: string, answer: string): string {
 }
 
 /**
- * The tiles of `guess` that every candidate colours the same way: those are certain, and are filled in when a word is
- * added. Returns the pattern (uncertain tiles grey) and the mask of uncertain tiles (« 1 » to check, « 0 » certain).
+ * What the candidates say of each tile of a word being added: the ones they all colour the same way are certain, and are
+ * filled in. Returns the pattern (uncertain tiles grey) and what is known of each tile, as in a row of the board: « 0 »
+ * certain, « 4 » yellow or green (no candidate colours it grey), « 1 » to check.
  */
 export function certainTiles(guess: string, candidates: readonly string[]): { pattern: string; unsure: string } {
-  const n = guess.length;
-  if (!candidates.length) return { pattern: '0'.repeat(n), unsure: '1'.repeat(n) };
-  const first = feedback(guess, candidates[0]),
-    same = new Array<boolean>(n).fill(true);
-  for (let k = 1; k < candidates.length; k++) {
-    const f = feedback(guess, candidates[k]);
-    let any = false;
-    for (let i = 0; i < n; i++)
-      if (same[i]) {
-        if (f[i] !== first[i]) same[i] = false;
-        else any = true;
-      }
-    if (!any) break;
+  // The colours seen on each tile, one bit each.
+  const seen = new Array<number>(guess.length).fill(0);
+  const mayBeGrey = (m: number): boolean => m !== 1 << GREY && (m & (1 << GREY)) !== 0;
+  for (const answer of candidates) {
+    const f = feedback(guess, answer);
+    for (let i = 0; i < seen.length; i++) seen[i] |= 1 << +f[i];
+    if (seen.every(mayBeGrey)) break;
   }
+  const only = [GREY, YELLOW, GREEN].map(c => 1 << c);
   return {
-    pattern: [...first].map((c, i) => (same[i] ? c : '0')).join(''),
-    unsure: same.map(s => (s ? '0' : '1')).join(''),
+    pattern: seen.map(m => Math.max(GREY, only.indexOf(m))).join(''),
+    unsure: seen.map(m => (only.includes(m) ? '0' : m && !mayBeGrey(m) ? '4' : '1')).join(''),
   };
 }
