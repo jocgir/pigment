@@ -442,6 +442,10 @@ main .grid {
   cursor: pointer;
   padding: 0;
 }
+#kb button[data-k][aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
 #kb button.w {
   max-width: 72px;
   flex-grow: 1.6;
@@ -612,6 +616,24 @@ main .grid {
   width: 0;
   background: var(--g);
 }
+.found {
+  font:
+    700 20px / 1.3 Archivo,
+    system-ui,
+    sans-serif;
+  margin: 0;
+  border-radius: 6px;
+}
+.found:not(:empty) {
+  margin: 6px 0;
+}
+.found:focus-visible {
+  outline: 3px solid var(--y);
+  outline-offset: 2px;
+}
+#next .ctl {
+  margin-top: 12px;
+}
 .legend {
   font-size: 13px;
   color: var(--mut);
@@ -655,7 +677,10 @@ section.band {
   color: var(--mut);
   font-weight: 500;
 }
-#list button:hover {
+#list button:disabled {
+  cursor: default;
+}
+#list button:not(:disabled):hover {
   border-color: var(--g);
 }
 #list small {

@@ -16,6 +16,7 @@ import {
   remark,
   removeRow,
   restIsGrey,
+  solved,
   toCheck,
   yellowOrGreen,
   FLAGS,
@@ -370,6 +371,24 @@ test('a « yellow or green » tile of a word added follows the other guesses', (
   // Not entered tiles are left to what the letters tell.
   const hollowed = [...c, ...hollow('AQQQQ')];
   assert.deepEqual(remark(two, hollowed, 0), hollowed);
+});
+
+test('the word is found once a guess is all green, wherever it is and whoever coloured it, until a tile is corrected', () => {
+  assert.equal(solved([]), null);
+  assert.equal(solved(played(['PLUIE', '00002'], ['CRANE', '22022'])), null);
+  const rows = played(['PLUIE', '00002'], ['CRANE', '22222'], ['MERCI', '01100']);
+  assert.equal(solved(rows), 'CRANE');
+  assert.equal(solved([{ w: 'NIÑO', p: '2222' }]), 'NIÑO', 'a game saved without marks');
+  assert.equal(solved(colourTile(rows, 1, 0, 1)), null, 'a tile corrected');
+  assert.equal(solved(removeRow(rows, 1)), null, 'the guess removed');
+  assert.equal(solved(clearColours(rows)), null, 'the colours cleared');
+  // Certain when it is added.
+  assert.equal(solved(addWord([], 'CRANE', ['CRANE'])), 'CRANE');
+  // Deduced from the greens of another guess.
+  const last = [0, 1, 2, 3, 4].reduce<Row[]>((r, i) => colourTile(r, 0, i, 2), hollow('CRANE', 'CRANE'));
+  assert.equal(solved(last.slice(1)), 'CRANE');
+  // « Yellow or green » is not green.
+  assert.equal(solved(addWord([], 'CRANE', ['CRANE', 'NACRE'])), null);
 });
 
 test("the list's filter: letters, patterns, letters left out", () => {

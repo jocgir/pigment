@@ -228,6 +228,9 @@ export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Ro
   return out;
 }
 
+/** The word found, when a guess is all green (wherever it is on the board, and whoever coloured it), else null. */
+export const solved = (rows: readonly Row[]): string | null => rows.find(r => /^2+$/.test(r.p))?.w ?? null;
+
 /** What a tile's colour may be, when it is not exactly the one it shows: null for any, else the colours. */
 function accepted(r: Row, i: number): string | null {
   if (notEntered(r, i)) return null;
