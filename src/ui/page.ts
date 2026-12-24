@@ -90,6 +90,15 @@ export function frame(s: State): string {
           <button class="btn" data-do="reset">${h('controls.reset')}</button>
         </div>
       </div>
+      <div id="remember" hidden>
+        <p class="hint left" id="missing"></p>
+        <div class="ctl">
+          <button class="btn" id="keep">${h('own.remember')}</button>
+          <a id="propose" target="_blank" rel="noopener">${h('own.propose')}</a>
+        </div>
+      </div>
+      <p class="found" id="nofit" role="status"></p>
+      <div id="help" hidden><div id="ways"></div></div>
       <div id="best">
         <div class="prog" id="prog"><i></i></div>
         <ol id="sug"></ol>
@@ -110,6 +119,11 @@ export function frame(s: State): string {
     </div>
     <div id="list"></div>
     <button class="btn" id="more" hidden></button>
+    <div id="own" hidden>
+      <h2>${h('own.title')}</h2>
+      <p class="hint left">${h('own.hint')}</p>
+      <ul id="ownlist"></ul>
+    </div>
   </div>
 </section>
 
@@ -128,6 +142,7 @@ export function frame(s: State): string {
         <li>${h('how.yellow')}</li>
         <li>${h('how.clear')}</li>
         <li>${h('how.found')}</li>
+        <li>${h('how.missing')}</li>
         <li>${h('how.frequency')}</li>
         <li>${h('how.entropy')}</li>
         <li>${h('how.languages', { languages: formatList(lang(), langs.map(wordLangName)) })}</li>

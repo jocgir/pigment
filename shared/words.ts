@@ -67,6 +67,31 @@ export function parseDictionary(text: string, flagsText: string, length: number,
   return { words, weights, flags, set: new Set(words), common };
 }
 
+/** A dictionary with the player's own words: common ones, after its own. */
+export function withWords(d: Dictionary, own: readonly string[]): Dictionary {
+  const added = [...new Set(own)].filter(w => !d.set.has(w));
+  if (!added.length) return d;
+  const at = d.common,
+    put = <T>(list: readonly T[], items: readonly T[]): T[] => [...list.slice(0, at), ...items, ...list.slice(at)];
+  const words = put(d.words, added),
+    weight = d.weights[Math.max(0, at - 1)];
+  return {
+    words,
+    weights: put(
+      d.weights,
+      added.map(() => weight),
+    ),
+    flags: Uint8Array.from(
+      put(
+        [...d.flags],
+        added.map(() => 0),
+      ),
+    ),
+    set: new Set(words),
+    common: at + added.length,
+  };
+}
+
 /** The flags to leave out, from the options the language has. */
 export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boolean>>): number {
   return lang.flags.reduce((m, f) => (excluded[f] ? m | FLAGS[f] : m), 0);

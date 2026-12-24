@@ -1,12 +1,14 @@
 // What the game leaves possible: the count, the best next words (scored in a worker), the list of possible words and
 // the map of letters by position. update() works it out again after a change; render() draws it again in another
 // language without working anything out.
-import { candidates, excludedFlags, listFilter, solved, type Dictionary } from '../../shared/words.ts';
+import { knownOf, tilesToCheck, type Tile } from '../../shared/help.ts';
+import { candidates, excludedFlags, FLAGS, listFilter, solved, withWords, type Dictionary } from '../../shared/words.ts';
 import type { Scored } from '../../shared/entropy.ts';
 import { WORD_LANGS, dictionary } from './dictionaries.ts';
 import { $, esc, num, pct } from './dom.ts';
-import { h, tx } from './lang.ts';
-import type { State } from './state.ts';
+import { formatList } from 'descaps-common/i18n';
+import { h, lang, tx } from './lang.ts';
+import { ownWords, type State } from './state.ts';
 
 /** The worker's code (src/ui/worker.ts), bundled as a string by scripts/build-ui.mjs. */
 declare const WORKER_SOURCE: string;
@@ -27,6 +29,8 @@ export const current = (): Dictionary | null => dict;
 let loadedKey = '';
 /** The indexes of the possible words, most common first. */
 export let cands: number[] = [];
+/** When no word fits: those that would with the kinds of words left out, and the tiles that keep every word out. */
+let help: { excluded: number[]; tiles: Tile[] } | null = null;
 let suggestions: Suggestion[] | null = null;
 let worker: Worker | null = null;
 let shown = 200;
@@ -43,17 +47,96 @@ function renderFound(s: State): void {
   // Only when it changes: screen readers say it each time.
   if ($('found').textContent !== text) $('found').textContent = text;
   $('next').hidden = !word;
-  $('best').hidden = !!word;
+  $('remember').hidden = !word || !dict || dict.set.has(word);
+  if (word) {
+    $('missing').textContent = tx('own.missing', { word });
+    $('keep').dataset.keep = word;
+    $<HTMLAnchorElement>('propose').href = proposal(s, word);
+  }
+  $('best').hidden = !!word || !!help;
+}
+
+/** The page of descaps-words that opens an issue for a missing word: nothing is sent until the player sends it there. */
+const proposal = (s: State, word: string): string =>
+  `https://github.com/jocgir/descaps-words/issues/new?${new URLSearchParams({ title: `Missing word: ${word} (${s.words})`, body: `Word: ${word}\nLanguage: ${s.words}\nLength: ${s.len}\n` })}`;
+
+/** When no word fits, what may help: the words of the kinds left out, the colours to check, what is known of the word. */
+function renderHelp(s: State): void {
+  const text = help ? tx('help.none') : '';
+  if ($('nofit').textContent !== text) $('nofit').textContent = text;
+  $('help').hidden = !help;
+  if (!help || !dict) return;
+  const d = dict,
+    { excluded, tiles } = help,
+    known = knownOf(s.rows, s.len),
+    kinds = WORD_LANGS[s.words].flags.filter(f => s.exclude[f]);
+  const section = (title: string, html: string): string => `<h3>${title}</h3>${html}`;
+  const parts: string[] = [];
+  if (excluded.length)
+    parts.push(
+      section(
+        h('help.excluded'),
+        `<div class="picks">${excluded
+          .map(i => {
+            const names = kinds.filter(f => d.flags[i] & FLAGS[f]).map(kind => tx('help.kind', { kind }));
+            return `<button data-w="${esc(d.words[i])}">${esc(d.words[i])} <small>${esc(formatList(lang(), names))}</small></button>`;
+          })
+          .join('')}</div>`,
+      ),
+    );
+  if (tiles.length)
+    parts.push(
+      section(
+        h('help.tiles'),
+        `<div class="picks">${tiles
+          .map(({ row, i }) => {
+            const { w } = s.rows[row];
+            return `<button data-point="${row},${i}">${h('help.tile', { word: w, letter: w[i], place: num(i + 1) })}</button>`;
+          })
+          .join('')}</div>`,
+      ),
+    );
+  const has = known.has.map(({ letter, not }) =>
+    not.length
+      ? tx('help.letter', {
+          letter,
+          places: formatList(
+            lang(),
+            not.map(i => num(i + 1)),
+          ),
+        })
+      : letter,
+  );
+  if (has.length || known.without.length || known.places.some(c => c))
+    parts.push(
+      section(
+        h('help.known'),
+        `<p class="known">${known.places.map(c => esc(c ?? '_')).join(' ')}</p>${has.length ? `<p>${h('help.with', { letters: has.join(' · ') })}</p>` : ''}${known.without.length ? `<p>${h('help.without', { letters: known.without.join(' ') })}</p>` : ''}`,
+      ),
+    );
+  $('ways').innerHTML = parts.join('');
+}
+
+/** The player's own words of this language and length, each with a way to forget it or to propose it. */
+function renderOwn(s: State): void {
+  const own = ownWords(s.words, s.len);
+  $('own').hidden = !own.length;
+  $('ownlist').innerHTML = own
+    .map(
+      w =>
+        `<li><b>${esc(w)}</b> <a href="${esc(proposal(s, w))}" target="_blank" rel="noopener">${h('own.propose')}</a> <button class="rm" data-forget="${esc(w)}" aria-label="${h('own.forget', { word: w })}">×</button></li>`,
+    )
+    .join('');
 }
 
 /** Works out everything again from the state (after a move, an option, another language or length). */
 export async function update(s: State): Promise<void> {
   stopWorker();
-  renderFound(s);
   const key = `${s.words}-${s.len}`;
   if (loadedKey !== key) {
     dict = null;
     cands = [];
+    help = null;
     suggestions = null;
     failed = false;
     $('count').textContent = '…';
@@ -64,9 +147,12 @@ export async function update(s: State): Promise<void> {
     $('more').hidden = true;
     bar(0);
   }
+  renderFound(s);
+  renderHelp(s);
+  renderOwn(s);
   let d: Dictionary;
   try {
-    d = await dictionary(s.words, s.len);
+    d = withWords(await dictionary(s.words, s.len), ownWords(s.words, s.len));
   } catch {
     if (`${s.words}-${s.len}` !== key) return;
     failed = true;
@@ -79,7 +165,13 @@ export async function update(s: State): Promise<void> {
   dict = d;
   loadedKey = key;
   failed = false;
-  cands = candidates(d, s.rows, excludedFlags(WORD_LANGS[s.words], s.exclude));
+  const out = excludedFlags(WORD_LANGS[s.words], s.exclude);
+  cands = candidates(d, s.rows, out);
+  // Worked out only when nothing fits; the words are the most common first.
+  help =
+    cands.length || solved(s.rows)
+      ? null
+      : { excluded: out ? candidates(d, s.rows, 0).slice(0, 12) : [], tiles: tilesToCheck(d, s.rows, out).slice(0, 3) };
   shown = 200;
   suggestions = null;
   render(s);
@@ -90,6 +182,8 @@ export async function update(s: State): Promise<void> {
 export function render(s: State): void {
   renderCount();
   renderFound(s);
+  renderHelp(s);
+  renderOwn(s);
   if (!dict) {
     if (!failed) $('sug').innerHTML = `<li class="hint left">${h('panel.loading')}</li>`;
     return;

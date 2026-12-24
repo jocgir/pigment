@@ -1,7 +1,7 @@
 // The games being copied, one per language of words and length: the rows played and the word being typed. The state is
 // the game shown, with the options, common to all games.
 // Kept in this browser (localStorage): 'pigment' has the language and length shown last and the options, and
-// 'pigment:<lang>-<length>' each game. One key per game, so that a damaged one, or another tab, leaves the others alone.
+// 'pigment:<lang>-<length>' each game; 'pigment:own:<lang>-<length>' has the player's own words. One key per game, so that a damaged one, or another tab, leaves the others alone.
 import { langOf, type LangChoice } from 'descaps-common/i18n';
 import type { Flag, Layout, Row } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
@@ -100,6 +100,21 @@ export function load(pageLang: LangChoice): State {
 export function save({ rows, cur, ...common }: State): void {
   write(gameKey(common.words, common.len), { rows, cur });
   write(KEY, common);
+}
+
+const ownKey = (words: string, len: number): string => `${KEY}:own:${words}-${len}`;
+
+/** The player's own words of a language and length, missing from its dictionary. */
+export function ownWords(words: string, len: number): string[] {
+  const list = read(ownKey(words, len))?.words,
+    ok = new RegExp(`^[${WORD_LANGS[words].letters}]{${len}}$`);
+  return Array.isArray(list) ? list.filter((w): w is string => typeof w === 'string' && ok.test(w)) : [];
+}
+
+/** Keeps a word among the player's own, or forgets it. */
+export function keepWord(words: string, len: number, word: string, keep: boolean): void {
+  const others = ownWords(words, len).filter(w => w !== word);
+  write(ownKey(words, len), { words: keep ? [...others, word] : others });
 }
 
 /** A step to undo: the language and length shown, with their game as it was; without a game, only another one was shown. */

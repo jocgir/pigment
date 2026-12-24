@@ -29,7 +29,7 @@ import { lang, onLang, setLang, tx, useLang } from './lang.ts';
 import { frame } from './page.ts';
 import { colourOfKey, pos, renderBoard, setPos, tileKeys } from './board.ts';
 import { candidateWords, current, render, renderList, showMore, suggest, update } from './results.ts';
-import { load, remember, save, show, undo, type State } from './state.ts';
+import { keepWord, load, remember, save, show, undo, type State } from './state.ts';
 
 const s: State = load(lang());
 
@@ -170,7 +170,7 @@ document.addEventListener('keydown', e => {
   const t = e.target as Element;
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
   // A guess's buttons take their own Enter, which does not validate the word typed.
-  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button')) return;
+  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button, #help button, #own button, #own a')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!,
@@ -193,7 +193,7 @@ document.addEventListener('keydown', e => {
     }
   }
   // Once the word is found, there is nothing to validate: Enter presses the button that has the focus.
-  if (e.key === 'Enter' && solved(s.rows) && t.closest?.('button')) return;
+  if (e.key === 'Enter' && solved(s.rows) && t.closest?.('button, a')) return;
   if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
     key(e.key);
@@ -277,11 +277,32 @@ document.addEventListener('click', e => {
     setTile(ri, i, cur === want ? 0 : want);
     return;
   }
-  const pick = t.closest<HTMLElement>('#sug button[data-w], #list button[data-w]');
+  const pick = t.closest<HTMLElement>('#sug button[data-w], #list button[data-w], #help button[data-w]');
   if (pick && pick.dataset.w!.length === s.len) {
     commit(pick.dataset.w!);
     if (me.detail === 0) focusFound();
     $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  // A tile whose colour may be wrong: shown on the board, ready for its colour.
+  const point = t.closest<HTMLElement>('[data-point]');
+  if (point) {
+    const [ri, i] = point.dataset.point!.split(',');
+    document.querySelector('.tile.point')?.classList.remove('point');
+    const tile = document.querySelector<HTMLElement>(`.tile[data-r="${ri}"][data-i="${i}"]`);
+    tile?.classList.add('point');
+    tile?.focus({ preventScroll: true });
+    tile?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  // The player's own words: not a move of the game, so « Undo » does not touch them.
+  const own = t.closest<HTMLElement>('[data-keep], [data-forget]');
+  if (own) {
+    const { keep, forget } = own.dataset;
+    keepWord(s.words, s.len, (keep ?? forget)!, keep != null);
+    void update(s).then(() => {
+      if (me.detail === 0) (keep != null ? $('found') : (document.querySelector<HTMLElement>('[data-forget]') ?? $('q'))).focus();
+    });
     return;
   }
   if (t.closest('#more')) {

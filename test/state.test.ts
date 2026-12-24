@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 type Saved = typeof import('../src/ui/state.ts');
 let visits = 0;
 const visit = (): Promise<Saved> => import(`../src/ui/state.ts?visit=${++visits}`) as Promise<Saved>;
-let { load, remember, save, show, undo } = await visit();
+let { keepWord, load, ownWords, remember, save, show, undo } = await visit();
 
 const store = new Map<string, string>();
 const storage = {
@@ -212,4 +212,20 @@ test('a browser that keeps nothing: the games last for the visit', () => {
   show(s, 'fr', 6);
   show(s, 'fr', 5);
   assert.deepEqual(s.rows, [RAIES]);
+});
+
+test("the player's own words: one list per language and length, apart from the games; damaged ones ignored", async () => {
+  ({ keepWord, ownWords } = await visit());
+  assert.deepEqual(ownWords('fr', 5), []);
+  keepWord('fr', 5, 'BLOBS', true);
+  keepWord('fr', 5, 'BLOBS', true);
+  keepWord('fr', 5, 'KRAFT', true);
+  assert.deepEqual([ownWords('fr', 5), ownWords('fr', 6), ownWords('en', 5)], [['BLOBS', 'KRAFT'], [], []]);
+  keepWord('fr', 5, 'BLOBS', false);
+  assert.deepEqual(ownWords('fr', 5), ['KRAFT']);
+  put('pigment:own:fr-5', { words: ['KRAFT', 'kraft', 'TROPLONG', 3] });
+  assert.deepEqual(ownWords('fr', 5), ['KRAFT']);
+  put('pigment:own:fr-5', { words: 'KRAFT' });
+  assert.deepEqual(ownWords('fr', 5), []);
+  assert.deepEqual(load('fr').rows, []);
 });

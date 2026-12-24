@@ -644,6 +644,74 @@ main .grid {
 [hidden] {
   display: none !important;
 }
+#nofit:not(:empty) {
+  font-size: 17px;
+}
+#help h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+#help p {
+  margin: 0 0 4px;
+}
+#help .known {
+  font:
+    800 22px Archivo,
+    monospace;
+  letter-spacing: 0.08em;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.picks button {
+  font:
+    600 15px Inter,
+    sans-serif;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+.picks button:hover {
+  border-color: var(--g);
+}
+.picks small {
+  font-weight: 400;
+  color: var(--mut);
+}
+.tile.point {
+  outline: 3px solid var(--y);
+  outline-offset: 2px;
+}
+#remember,
+#own {
+  margin-top: 16px;
+}
+#remember .ctl {
+  margin-top: 8px;
+}
+#remember a,
+#own a {
+  color: inherit;
+}
+#ownlist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+#ownlist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 #next .ctl {
   margin-top: 12px;
 }
