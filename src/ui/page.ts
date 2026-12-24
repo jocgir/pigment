@@ -66,6 +66,13 @@ export function frame(s: State): string {
       <p class="hint">${h('play.hint')}</p>
       <div id="board" aria-live="polite"></div>
       <p class="msg" id="msg"></p>
+      <div class="confirm" id="confirm">
+        <p class="found" id="ask" role="status" tabindex="-1"></p>
+        <div class="ctl" id="answers" hidden>
+          <button class="btn" data-answer="yes">${h('confirm.yes')}</button>
+          <button class="btn" data-answer="no">${h('confirm.no')}</button>
+        </div>
+      </div>
       <div id="kb" aria-label="${h('play.keyboard')}"></div>
       <div id="lay" role="group" aria-label="${h('play.layout')}"></div>
     </div>

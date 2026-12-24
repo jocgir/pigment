@@ -8,6 +8,8 @@ import {
   candidates,
   clearColours,
   colourTile,
+  confirmRow,
+  doubtRow,
   excludedFlags,
   gameLetter,
   listFilter,
@@ -18,6 +20,7 @@ import {
   restIsGrey,
   solved,
   toCheck,
+  toConfirm,
   yellowOrGreen,
   FLAGS,
   type Row,
@@ -35,10 +38,10 @@ test('colours: greens first, then yellows while the answer has letters left', ()
 });
 
 test('certain tiles: the same colour against every candidate', () => {
-  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'CRAZE']), { pattern: '22202', unsure: '00000' });
-  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'TRACE']), { pattern: '02202', unsure: '40000' }, 'yellow or green, never grey');
-  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'TRACE', 'PLATE']), { pattern: '00202', unsure: '11000' }, 'grey for one of them');
-  assert.deepEqual(certainTiles('CRANE', ['SOLID']), { pattern: '00000', unsure: '00000' }, 'grey for all: certain');
+  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'CRAZE']), { pattern: '22202', unsure: '99999' });
+  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'TRACE']), { pattern: '02202', unsure: '49999' }, 'yellow or green, never grey');
+  assert.deepEqual(certainTiles('CRANE', ['CRATE', 'TRACE', 'PLATE']), { pattern: '00202', unsure: '11999' }, 'grey for one of them');
+  assert.deepEqual(certainTiles('CRANE', ['SOLID']), { pattern: '00000', unsure: '99999' }, 'grey for all: certain');
   assert.deepEqual(certainTiles('CRANE', []), { pattern: '00000', unsure: '11111' });
 });
 
@@ -382,13 +385,56 @@ test('the word is found once a guess is all green, wherever it is and whoever co
   assert.equal(solved(colourTile(rows, 1, 0, 1)), null, 'a tile corrected');
   assert.equal(solved(removeRow(rows, 1)), null, 'the guess removed');
   assert.equal(solved(clearColours(rows)), null, 'the colours cleared');
-  // Certain when it is added.
-  assert.equal(solved(addWord([], 'CRANE', ['CRANE'])), 'CRANE');
   // Deduced from the greens of another guess.
   const last = [0, 1, 2, 3, 4].reduce<Row[]>((r, i) => colourTile(r, 0, i, 2), hollow('CRANE', 'CRANE'));
   assert.equal(solved(last.slice(1)), 'CRANE');
   // « Yellow or green » is not green.
   assert.equal(solved(addWord([], 'CRANE', ['CRANE', 'NACRE'])), null);
+});
+
+test('all green because of the dictionary alone: the player is asked; yes settles the tiles, no puts them back to check', () => {
+  const start = played(['CRIME', '22002']),
+    rows = addWord(start, 'CRANE', ['CRANE']);
+  assert.equal(rows[1].p, '22222');
+  assert.deepEqual([solved(rows), toConfirm(rows)], [null, 1]);
+  const yes = confirmRow(rows, 1);
+  assert.deepEqual([solved(yes), toConfirm(yes)], ['CRANE', null]);
+  const no = doubtRow(rows, 1);
+  assert.deepEqual([solved(no), toConfirm(no)], [null, null]);
+  assert.deepEqual(shown(no), ['22002', '220.0.2'], "the player's own greens hold");
+  // The dictionary is not believed again about this guess, whatever changes.
+  const d = parseDictionary('CRANE', '', 5, 1, LETTERS);
+  assert.deepEqual(shown(remark(d, no, 0)), ['22002', '220.0.2']);
+  assert.deepEqual(shown(remark(d, colourTile(no, 1, 2, 2), 0)), ['22002', '2220.2']);
+  // Entered by the player after all: found, without a question.
+  assert.equal(solved(colourTile(colourTile(no, 1, 2, 2), 1, 3, 2)), 'CRANE');
+  assert.deepEqual(clearColours(no)[1], { w: 'CRANE', p: '00000', u: '55555' }, 'another board: believed again');
+});
+
+test('all green, each tile set by the player or known from their greens: found, without a question', () => {
+  const rows = addWord(played(['CRIME', '22002'], ['PLANT', '00220']), 'CRANE', ['CRANE']);
+  assert.deepEqual([solved(rows), toConfirm(rows)], ['CRANE', null]);
+  // A green taken back: one tile is the dictionary's alone again.
+  assert.deepEqual([solved(removeRow(rows, 1)), toConfirm(removeRow(rows, 1))], [null, 1]);
+  // Each tile confirmed with its key.
+  const typed = [0, 1, 2, 3, 4].reduce<Row[]>((r, i) => colourTile(r, 0, i, 2), addWord([], 'CRANE', ['CRANE']));
+  assert.equal(solved(typed), 'CRANE');
+  // What the dictionary says of one guess proves nothing in another.
+  const twice = addWord(addWord([], 'CRANE', ['CRANE']), 'CRANE', ['CRANE']);
+  assert.deepEqual([solved(twice), toConfirm(twice)], [null, 0]);
+});
+
+test('a tile that the dictionary made certain changed by the player: the others of that guess are to check, not those of the player', () => {
+  const rows = addWord(played(['PLUIE', '00001']), 'CRANE', ['CRANE', 'CRAZE']);
+  assert.deepEqual(shown(rows), ['00001', '2220.2']);
+  const off = colourTile(rows, 1, 0, 0);
+  assert.deepEqual(shown(off), ['00001', '00.0.0.1'], 'the E follows the yellow of PLUIE');
+  assert.deepEqual(shown(colourTile(rows, 1, 3, 1)), ['00001', '22212'], 'a tile to check says nothing of the dictionary');
+  assert.deepEqual(shown(colourTile(rows, 1, 0, 2)), ['00001', '2220.2'], 'the same colour confirms it');
+  // « Yellow or green » from the dictionary goes too.
+  const either = addWord([], 'CRANE', ['CRATE', 'TRACE']);
+  assert.deepEqual(shown(either), ['?2202']);
+  assert.deepEqual(shown(colourTile(either, 0, 4, 0)), ['0.0.0.0.0']);
 });
 
 test("the list's filter: letters, patterns, letters left out", () => {

@@ -161,6 +161,15 @@ test('a game cleared before tiles could be not entered: its dotted tiles still c
   put('pigment:fr-5', { rows: [{ w: 'RAIES', p: '00000', u: '11111' }], cur: '' });
   const { rows } = load('fr');
   assert.deepEqual(rows, [{ w: 'RAIES', p: '00000', u: '11111' }]);
+  // What the dictionary said of a guess is kept, right or wrong.
+  const known = [
+    { w: 'RAIES', p: '22020', u: '99190' },
+    { w: 'PLUIE', p: '00000', u: '11110', doubt: true },
+  ];
+  put('pigment:fr-5', { rows: known, cur: '' });
+  assert.deepEqual(load('fr').rows, known);
+  put('pigment:fr-5', { rows: [{ ...known[1], doubt: 'x' }], cur: '' });
+  assert.deepEqual(load('fr').rows, []);
   assert.deepEqual(candidates(parseDictionary('PLUIEBOTTY', '', 5, 2, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), rows, 0), [1]);
 });
 
@@ -175,7 +184,7 @@ test('damaged data is ignored, and the valid games stay', () => {
     '{"rows":[{"w":"RAIES","p":"0011"}]}',
     '{"rows":[{"w":"<b>AB","p":"00000"}]}',
     '{"rows":[{"w":"RAIES","p":"00190"}]}',
-    '{"rows":[{"w":"RAIES","p":"00110","u":"00900"}]}',
+    '{"rows":[{"w":"RAIES","p":"00110","u":"00x00"}]}',
   ]) {
     put('pigment', { words: 'fr', len: 5, exclude: null });
     store.set('pigment:fr-5', bad);

@@ -8,6 +8,8 @@ import {
   addWord,
   clearColours,
   colourTile,
+  confirmRow,
+  doubtRow,
   excludedFlags,
   gameLetter,
   remark,
@@ -15,6 +17,7 @@ import {
   restIsGrey,
   solved,
   toCheck,
+  toConfirm,
   yellowOrGreen,
   type Flag,
   type Layout,
@@ -58,10 +61,16 @@ function tellFound(): void {
   if (text) say(text);
   else if (told && $('msg').textContent === told) say('');
   told = text;
+  // All green, but only if the answer is in the dictionary: the player says.
+  const asked = toConfirm(s.rows),
+    question = asked == null ? '' : tx('confirm.question', { word: s.rows[asked].w });
+  if ($('ask').textContent !== question) $('ask').textContent = question;
+  $('answers').hidden = !question;
 }
 /** With the keyboard, the message takes the focus of the button that added the last word. */
 const focusFound = (): void => {
   if (solved(s.rows)) $('found').focus();
+  else if (toConfirm(s.rows) != null) $('ask').focus();
 };
 /** After a change to the game: saved, the board drawn, the results worked out again. */
 const changed = (): Promise<void> => {
@@ -93,7 +102,9 @@ function commit(word: string): void {
     d && !d.set.has(word)
       ? tx('msg.notInDictionary', { word })
       : n === s.len
-        ? tx('msg.allCertain')
+        ? toConfirm(s.rows) == null
+          ? tx('msg.allCertain')
+          : ''
         : n
           ? tx('msg.someCertain', { n })
           : tx('msg.howToColour', k),
@@ -159,7 +170,7 @@ document.addEventListener('keydown', e => {
   const t = e.target as Element;
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
   // A guess's buttons take their own Enter, which does not validate the word typed.
-  if (e.key === 'Enter' && t.closest?.('.acts button')) return;
+  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!,
@@ -224,6 +235,24 @@ document.addEventListener('click', e => {
     // With the keyboard, on to the next guess to settle, else to this one's tiles.
     if (me.detail === 0)
       (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
+    return;
+  }
+  const answer = t.closest<HTMLElement>('[data-answer]'),
+    asked = toConfirm(s.rows);
+  if (answer && asked != null) {
+    const yes = answer.dataset.answer === 'yes';
+    remember(s);
+    s.rows = marked((yes ? confirmRow : doubtRow)(s.rows, asked));
+    say(yes ? '' : tx('confirm.enter'));
+    void changed();
+    if (me.detail === 0) {
+      if (yes) focusFound();
+      else
+        (
+          document.querySelector<HTMLElement>(`.tile.u[data-r="${asked}"]`) ??
+          document.querySelector<HTMLElement>(`.tile[data-r="${asked}"]`)
+        )?.focus();
+    }
     return;
   }
   const typed = t.closest<HTMLElement>('.tile[data-c]');

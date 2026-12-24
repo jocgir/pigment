@@ -631,6 +631,19 @@ main .grid {
   outline: 3px solid var(--y);
   outline-offset: 2px;
 }
+.confirm {
+  text-align: center;
+}
+.confirm .ctl {
+  justify-content: center;
+}
+/* Takes no room while it asks nothing; a live region must not be hidden. */
+.confirm:has(#answers[hidden]) {
+  margin-top: -14px;
+}
+[hidden] {
+  display: none !important;
+}
 #next .ctl {
   margin-top: 12px;
 }
