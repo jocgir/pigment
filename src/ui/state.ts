@@ -61,7 +61,11 @@ function gameIn(data: Record<string, unknown> | null, words: string, len: number
   const is = (v: unknown, chars: string, length: string): v is string =>
     typeof v === 'string' && new RegExp(`^[${chars}]{${length}}$`).test(v);
   const isRow = (r: Partial<Row> | null): boolean =>
-    !!r && is(r.w, letters, `${len}`) && is(r.p, '012', `${len}`) && (r.u === undefined || is(r.u, '0-8', `${len}`));
+    !!r &&
+    is(r.w, letters, `${len}`) &&
+    is(r.p, '012', `${len}`) &&
+    (r.u === undefined || is(r.u, '0-9', `${len}`)) &&
+    (r.doubt === undefined || r.doubt === true);
   return {
     rows: Array.isArray(data?.rows) && data.rows.every(isRow) ? data.rows : [],
     cur: is(data?.cur, letters, `0,${len}`) ? data.cur : '',

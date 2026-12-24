@@ -74,7 +74,7 @@ export function excludedFlags(lang: WordLang, excluded: Partial<Record<Flag, boo
 
 /**
  * A row of the board: the word played, its colours, and what is known of each tile, if not all are settled:
- * « 0 » settled (coloured by the player, or certain when the word was added), « 1 » still to check; or deduced from the
+ * « 0 » settled by the player, « 9 » certain when the word was added, if the answer is in the dictionary, « 1 » still to check; or deduced from the
  * other guesses: « 2 » the colour a green tile tells (a yellow may still be green), « 3 » a yellow that is certain,
  * « 4 » yellow or green, not known which (its colour stays grey), which the possible words may tell too.
  * After « Clear colours », a tile without a colour is not a grey one: « 5 » not entered yet; « 6 », « 7 » and « 8 » are
@@ -84,6 +84,8 @@ export interface Row {
   w: string;
   p: string;
   u?: string;
+  /** The dictionary was wrong about this guess: it tells nothing of its tiles any more. */
+  doubt?: true;
 }
 
 /** The same words without their colours: every tile is not entered yet, for the next board of a multi-board game. */
@@ -106,7 +108,7 @@ const maybeGreen = (r: Row, i: number): boolean => (r.u?.[i] === '2' || r.u?.[i]
 export const toCheck = (r: Row, i: number): boolean => r.u?.[i] === '1' || maybeGreen(r, i);
 /** Whether a tile is « yellow or green »: its letter is in the answer, but nothing says where. */
 export const yellowOrGreen = (r: Row, i: number): boolean => r.u?.[i] === '4' || r.u?.[i] === '8';
-/** Whether a tile is settled: only those tell something of the other guesses. */
+/** Whether a tile is settled by the player: only those tell something of the other guesses. */
 const settled = (r: Row, i: number): boolean => !r.u || r.u[i] === '0';
 
 /**
@@ -140,7 +142,7 @@ function deduce(rows: readonly Row[], letter: string): Row[] {
     const fillYellow = (i: number): void => fill(i, YELLOW, yellows.has(i) ? 3 : 2);
     const places = [...r.w].flatMap((c, i) => (c === letter ? [i] : []));
     for (const i of places) {
-      if (u[i] !== '0' && !free(i)) {
+      if (u[i] !== '0' && u[i] !== '9' && !free(i)) {
         p[i] = '0';
         u[i] = u[i] > '5' ? '5' : '1';
       }
@@ -166,12 +168,38 @@ function deduce(rows: readonly Row[], letter: string): Row[] {
   });
 }
 
-/** The rows after the player gives a tile a colour, with what a green or a yellow set, or taken off, changes in the others. */
+/** A guess with what the tiles settled in the others tell of its letters; the others stay as they are. */
+const told = (rows: readonly Row[], row: number): Row => [...new Set(rows[row].w)].reduce<readonly Row[]>(deduce, rows)[row];
+
+/** The rows once the dictionary was wrong about a guess: the tiles that it alone made certain are to check. */
+export function doubtRow(rows: readonly Row[], row: number): Row[] {
+  const r = rows[row],
+    next = [...rows];
+  next[row] = { ...r, p: [...r.p].map((c, i) => (r.u?.[i] === '9' ? '0' : c)).join(''), u: r.u?.replaceAll('9', '1'), doubt: true };
+  next[row] = told(next, row);
+  return next;
+}
+
+/** The rows once the player said that the game shows a guess as it is here: all its tiles are theirs. */
+export function confirmRow(rows: readonly Row[], row: number): Row[] {
+  const { w, p } = rows[row];
+  return [...new Set(w)].reduce<Row[]>(
+    deduce,
+    rows.map((r, n) => (n === row ? { w, p, u: '0'.repeat(w.length) } : r)),
+  );
+}
+
+/**
+ * The rows after the player gives a tile a colour, with what a green or a yellow set, or taken off, changes in the others.
+ * Another colour than the one the dictionary made certain: the dictionary was wrong about this guess.
+ */
 export function colourTile(rows: readonly Row[], row: number, i: number, colour: Colour): Row[] {
   const { w, p, u } = rows[row],
+    wrong = u?.[i] === '9' && +p[i] !== colour,
     put = (s: string, c: string): string => s.slice(0, i) + c + s.slice(i + 1);
-  const next = rows.map((r, n) => (n === row ? { w, p: put(p, `${colour}`), ...(u && { u: put(u, '0') }) } : r));
-  return colour !== GREY || +p[i] !== GREY ? deduce(next, w[i]) : next;
+  const next = rows.map((r, n) => (n === row ? { ...r, p: put(p, `${colour}`), ...(u && { u: put(u, '0') }) } : r));
+  const all = colour !== GREY || +p[i] !== GREY ? deduce(next, w[i]) : next;
+  return wrong ? doubtRow(all, row) : all;
 }
 
 /** The rows without one of them, nor what was deduced from its green and yellow tiles alone. */
@@ -191,19 +219,17 @@ export function removeRow(rows: readonly Row[], row: number): Row[] {
 export function addWord(rows: readonly Row[], word: string, words: readonly string[]): Row[] {
   const { pattern, unsure } = certainTiles(word, words),
     all = [...rows, { w: word, p: pattern, u: unsure }];
-  if (words.length) return all;
-  // Only the word added is filled in: the other rows stay as they are.
-  return [...rows, [...new Set(word)].reduce<Row[]>(deduce, all)[rows.length]];
+  return words.length ? all : [...rows, told(all, rows.length)];
 }
 
 /**
  * Works out again the « yellow or green » tiles after another guess changed: a tile to check is one when no word that fits
  * the guesses before it colours it grey; one that neither those words nor a letter's tiles tell any more is to check
- * again. Guesses whose colours were cleared are left to what the letters tell.
+ * again. Guesses whose colours were cleared, or that the dictionary was wrong about, are left to what the letters tell.
  */
 export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Row[] {
   const out = [...rows],
-    open = (r: Row): r is Required<Row> => /[14]/.test(r.u ?? ''),
+    open = (r: Row): r is Required<Row> => !r.doubt && /[14]/.test(r.u ?? ''),
     last = rows.map(open).lastIndexOf(true);
   if (last < 0) return out;
   let words = d.words.filter((_, i) => !(d.flags[i] & exclude));
@@ -212,7 +238,7 @@ export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Ro
       const { pattern, unsure } = certainTiles(r.w, words),
         p = [...r.p],
         u = [...r.u];
-      const neverGrey = (i: number): boolean => unsure[i] === '4' || (unsure[i] === '0' && +pattern[i] !== GREY);
+      const neverGrey = (i: number): boolean => unsure[i] === '4' || (unsure[i] === '9' && +pattern[i] !== GREY);
       [...r.w].forEach((c, i) => {
         if (u[i] === '1' && neverGrey(i)) u[i] = '4';
         else if (u[i] === '4' && !neverGrey(i)) {
@@ -226,6 +252,24 @@ export function remark(d: Dictionary, rows: readonly Row[], exclude: number): Ro
     if (n < last) words = words.filter(fitting([out[n]]));
   });
   return out;
+}
+
+const allGreen = (r: Row): boolean => /^2+$/.test(r.p);
+/** Whether only the dictionary makes a tile green: the player set no green for that letter in that place. */
+const onlyDictionary = (rows: readonly Row[], r: Row, i: number): boolean =>
+  r.u?.[i] === '9' && !rows.some(o => o.w[i] === r.w[i] && +o.p[i] === GREEN && settled(o, i));
+const sure = (rows: readonly Row[], r: Row): boolean => [...r.w].every((_, i) => !onlyDictionary(rows, r, i));
+
+/** The word found, when a guess (wherever it is on the board) is all green by what the player entered, else null. */
+export const solved = (rows: readonly Row[]): string | null => rows.find(r => allGreen(r) && sure(rows, r))?.w ?? null;
+
+/**
+ * The guess to ask the player about, or null: it is all green, but only if the answer is in the dictionary, so that the
+ * game may show something else.
+ */
+export function toConfirm(rows: readonly Row[]): number | null {
+  const n = solved(rows) ? -1 : rows.findIndex(allGreen);
+  return n < 0 ? null : n;
 }
 
 /** What a tile's colour may be, when it is not exactly the one it shows: null for any, else the colours. */

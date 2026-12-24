@@ -66,6 +66,13 @@ export function frame(s: State): string {
       <p class="hint">${h('play.hint')}</p>
       <div id="board" aria-live="polite"></div>
       <p class="msg" id="msg"></p>
+      <div class="confirm" id="confirm">
+        <p class="found" id="ask" role="status" tabindex="-1"></p>
+        <div class="ctl" id="answers" hidden>
+          <button class="btn" data-answer="yes">${h('confirm.yes')}</button>
+          <button class="btn" data-answer="no">${h('confirm.no')}</button>
+        </div>
+      </div>
       <div id="kb" aria-label="${h('play.keyboard')}"></div>
       <div id="lay" role="group" aria-label="${h('play.layout')}"></div>
     </div>
@@ -75,9 +82,19 @@ export function frame(s: State): string {
       <div class="big"><b id="count">…</b><span id="countlbl"></span></div>
       <label class="opt"><input type="checkbox" id="hard"${s.hard ? ' checked' : ''}> ${h('options.hard')}</label>
       <div class="excl" id="excl">${exclusions(s)}</div>
-      <div class="prog" id="prog"><i></i></div>
-      <ol id="sug"></ol>
-      <p class="legend">${h('panel.legend')}</p>
+      <p class="found" id="found" role="status" tabindex="-1"></p>
+      <div id="next" hidden>
+        <p class="hint left">${h('found.next')}</p>
+        <div class="ctl">
+          <button class="btn" data-do="clear-colours">${h('controls.clearColours')}</button>
+          <button class="btn" data-do="reset">${h('controls.reset')}</button>
+        </div>
+      </div>
+      <div id="best">
+        <div class="prog" id="prog"><i></i></div>
+        <ol id="sug"></ol>
+        <p class="legend">${h('panel.legend')}</p>
+      </div>
     </aside>
   </div>
 </main>
@@ -110,6 +127,7 @@ export function frame(s: State): string {
         <li>${h('how.green')}</li>
         <li>${h('how.yellow')}</li>
         <li>${h('how.clear')}</li>
+        <li>${h('how.found')}</li>
         <li>${h('how.frequency')}</li>
         <li>${h('how.entropy')}</li>
         <li>${h('how.languages', { languages: formatList(lang(), langs.map(wordLangName)) })}</li>

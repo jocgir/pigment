@@ -1,6 +1,6 @@
 // The board (the rows played, then the word being typed) and the on-screen keyboard.
 import { GREEN, YELLOW, GREY, type Colour } from '../../shared/feedback.ts';
-import { cleared, LAYOUTS, notEntered, toCheck, yellowOrGreen, type Layout, type Row } from '../../shared/words.ts';
+import { cleared, LAYOUTS, notEntered, solved, toCheck, yellowOrGreen, type Layout, type Row } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { $, esc } from './dom.ts';
 import { h, tx } from './lang.ts';
@@ -79,9 +79,12 @@ export function renderBoard(s: State): void {
     )
     .join('');
   if (pos != null && pos >= s.cur.length) pos = null;
+  // Once the word is found, there is nothing more to type: the word being typed is kept, not shown.
+  const over = solved(s.rows) != null;
   const cur = s.cur.padEnd(L, ' '),
     at = pos ?? s.cur.length;
-  html += `<div class="row"><div class="tiles">${[...cur].map((c, i) => `<div class="tile${c !== ' ' ? ' on' : ''}${i === at ? ' cur' : ''}" data-c="${i}">${c === ' ' ? '' : esc(c)}</div>`).join('')}</div></div>`;
+  if (!over)
+    html += `<div class="row"><div class="tiles">${[...cur].map((c, i) => `<div class="tile${c !== ' ' ? ' on' : ''}${i === at ? ' cur' : ''}" data-c="${i}">${c === ' ' ? '' : esc(c)}</div>`).join('')}</div></div>`;
   board.innerHTML = html;
 
   // The keyboard: each letter takes the best colour it got; a tile not entered yet gives it none.
@@ -90,17 +93,18 @@ export function renderBoard(s: State): void {
     [...r.w].forEach((c, i) => {
       if (!notEntered(r, i)) best[c] = Math.max(best[c] ?? -1, +r.p[i]);
     });
-  const layout = layoutOf(s);
+  const layout = layoutOf(s),
+    off = over ? ' aria-disabled="true"' : '';
   $('kb').innerHTML = LAYOUTS[layout]
     .map(
       row =>
         `<div>${[...row]
           .map(c =>
             c === '<'
-              ? `<button class="w" data-k="Backspace" aria-label="${h('play.backspace')}">⌫</button>`
+              ? `<button class="w" data-k="Backspace"${off} aria-label="${h('play.backspace')}">⌫</button>`
               : c === '>'
-                ? `<button class="w" data-k="Enter">${h('play.enter')}</button>`
-                : `<button data-k="${c}" class="${best[c] != null ? 'k' + best[c] : ''}">${c}</button>`,
+                ? `<button class="w" data-k="Enter"${off}>${h('play.enter')}</button>`
+                : `<button data-k="${c}"${off} class="${best[c] != null ? 'k' + best[c] : ''}">${c}</button>`,
           )
           .join('')}</div>`,
     )

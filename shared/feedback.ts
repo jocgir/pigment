@@ -28,8 +28,8 @@ export function feedback(guess: string, answer: string): string {
 
 /**
  * What the candidates say of each tile of a word being added: the ones they all colour the same way are certain, and are
- * filled in. Returns the pattern (uncertain tiles grey) and what is known of each tile, as in a row of the board: « 0 »
- * certain, « 4 » yellow or green (no candidate colours it grey), « 1 » to check.
+ * filled in. Returns the pattern (uncertain tiles grey) and what is known of each tile, as in a row of the board: « 9 »
+ * certain as far as the dictionary goes, « 4 » yellow or green (no candidate colours it grey), « 1 » to check.
  */
 export function certainTiles(guess: string, candidates: readonly string[]): { pattern: string; unsure: string } {
   // The colours seen on each tile, one bit each.
@@ -43,6 +43,6 @@ export function certainTiles(guess: string, candidates: readonly string[]): { pa
   const only = [GREY, YELLOW, GREEN].map(c => 1 << c);
   return {
     pattern: seen.map(m => Math.max(GREY, only.indexOf(m))).join(''),
-    unsure: seen.map(m => (only.includes(m) ? '0' : m && !mayBeGrey(m) ? '4' : '1')).join(''),
+    unsure: seen.map(m => (only.includes(m) ? '9' : m && !mayBeGrey(m) ? '4' : '1')).join(''),
   };
 }

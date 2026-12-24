@@ -1,7 +1,7 @@
 // What the game leaves possible: the count, the best next words (scored in a worker), the list of possible words and
 // the map of letters by position. update() works it out again after a change; render() draws it again in another
 // language without working anything out.
-import { candidates, excludedFlags, listFilter, type Dictionary } from '../../shared/words.ts';
+import { candidates, excludedFlags, listFilter, solved, type Dictionary } from '../../shared/words.ts';
 import type { Scored } from '../../shared/entropy.ts';
 import { WORD_LANGS, dictionary } from './dictionaries.ts';
 import { $, esc, num, pct } from './dom.ts';
@@ -36,9 +36,20 @@ const wordsOf = (idx: readonly number[]): string[] => idx.map(i => dict!.words[i
 /** The possible words, for the tiles that are certain when a word is added. */
 export const candidateWords = (): string[] => (dict ? wordsOf(cands) : []);
 
+/** Once a guess is all green, the word found takes the place of the suggestions, and the list adds nothing. */
+function renderFound(s: State): void {
+  const word = solved(s.rows),
+    text = word ? tx('found.message', { word }) : '';
+  // Only when it changes: screen readers say it each time.
+  if ($('found').textContent !== text) $('found').textContent = text;
+  $('next').hidden = !word;
+  $('best').hidden = !!word;
+}
+
 /** Works out everything again from the state (after a move, an option, another language or length). */
 export async function update(s: State): Promise<void> {
   stopWorker();
+  renderFound(s);
   const key = `${s.words}-${s.len}`;
   if (loadedKey !== key) {
     dict = null;
@@ -78,6 +89,7 @@ export async function update(s: State): Promise<void> {
 /** Draws the results again as they are (after the page's language changed, or the list's filter). */
 export function render(s: State): void {
   renderCount();
+  renderFound(s);
   if (!dict) {
     if (!failed) $('sug').innerHTML = `<li class="hint left">${h('panel.loading')}</li>`;
     return;
@@ -105,6 +117,7 @@ const bar = (share: number): void => {
 export function renderList(s: State): void {
   if (!dict) return;
   const d = dict,
+    off = solved(s.rows) ? ' disabled' : '',
     keep = listFilter(($('q') as HTMLInputElement).value, WORD_LANGS[s.words].letters);
   const f = cands.filter(i => (s.rare || i < d.common) && keep(d.words[i]));
   const total = cands.reduce((t, i) => t + d.weights[i], 0) || 1;
@@ -115,7 +128,7 @@ export function renderList(s: State): void {
       .slice(0, shown)
       .map(i => {
         const p = d.weights[i] / total;
-        return `<button class="${i >= d.common ? 'r' : ''}" data-w="${esc(d.words[i])}">${esc(d.words[i])}${p >= 0.005 ? `<small>${pct(p, p < 0.1 ? 1 : 0)}</small>` : ''}</button>`;
+        return `<button class="${i >= d.common ? 'r' : ''}" data-w="${esc(d.words[i])}"${off}>${esc(d.words[i])}${p >= 0.005 ? `<small>${pct(p, p < 0.1 ? 1 : 0)}</small>` : ''}</button>`;
       })
       .join('') || `<p class="hint left">${h('list.none')}</p>`;
   $('more').hidden = f.length <= shown;
@@ -164,7 +177,7 @@ export function suggest(s: State): void {
   stopWorker();
   const d = dict;
   if (!d) return;
-  if (cands.length === 0) {
+  if (cands.length === 0 || solved(s.rows)) {
     $('sug').innerHTML = '';
     bar(0);
     suggestions = [];

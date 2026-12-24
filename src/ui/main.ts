@@ -8,12 +8,16 @@ import {
   addWord,
   clearColours,
   colourTile,
+  confirmRow,
+  doubtRow,
   excludedFlags,
   gameLetter,
   remark,
   removeRow,
   restIsGrey,
+  solved,
   toCheck,
+  toConfirm,
   yellowOrGreen,
   type Flag,
   type Layout,
@@ -42,16 +46,37 @@ function draw(): void {
   describe();
   renderBoard(s);
   render(s);
+  tellFound();
 }
 /** After a change to the word being typed: saved, and the board drawn. */
 const typed = (): void => {
   save(s);
   renderBoard(s);
 };
+/** The word found, said under the board too: on a phone, the panel is below the keyboard. */
+let told = '';
+function tellFound(): void {
+  const word = solved(s.rows),
+    text = word ? tx('found.message', { word }) : '';
+  if (text) say(text);
+  else if (told && $('msg').textContent === told) say('');
+  told = text;
+  // All green, but only if the answer is in the dictionary: the player says.
+  const asked = toConfirm(s.rows),
+    question = asked == null ? '' : tx('confirm.question', { word: s.rows[asked].w });
+  if ($('ask').textContent !== question) $('ask').textContent = question;
+  $('answers').hidden = !question;
+}
+/** With the keyboard, the message takes the focus of the button that added the last word. */
+const focusFound = (): void => {
+  if (solved(s.rows)) $('found').focus();
+  else if (toConfirm(s.rows) != null) $('ask').focus();
+};
 /** After a change to the game: saved, the board drawn, the results worked out again. */
 const changed = (): Promise<void> => {
   save(s);
   renderBoard(s);
+  tellFound();
   return update(s);
 };
 
@@ -64,6 +89,7 @@ const marked = (rows: Row[]): Row[] => {
 // Adding a word: the tiles that every possible word colours the same way are filled in, those that none colours grey are
 // « yellow or green »; the others are left to check.
 function commit(word: string): void {
+  if (solved(s.rows)) return;
   const d = current();
   remember(s);
   s.rows = addWord(s.rows, word, candidateWords());
@@ -76,7 +102,9 @@ function commit(word: string): void {
     d && !d.set.has(word)
       ? tx('msg.notInDictionary', { word })
       : n === s.len
-        ? tx('msg.allCertain')
+        ? toConfirm(s.rows) == null
+          ? tx('msg.allCertain')
+          : ''
         : n
           ? tx('msg.someCertain', { n })
           : tx('msg.howToColour', k),
@@ -85,6 +113,10 @@ function commit(word: string): void {
 }
 
 function key(k: string): void {
+  if (solved(s.rows)) {
+    tellFound();
+    return;
+  }
   const L = s.len,
     c = s.cur;
   if (k === 'Enter') {
@@ -138,7 +170,7 @@ document.addEventListener('keydown', e => {
   const t = e.target as Element;
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
   // A guess's buttons take their own Enter, which does not validate the word typed.
-  if (e.key === 'Enter' && t.closest?.('.acts button')) return;
+  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button')) return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!,
@@ -160,6 +192,8 @@ document.addEventListener('keydown', e => {
       return;
     }
   }
+  // Once the word is found, there is nothing to validate: Enter presses the button that has the focus.
+  if (e.key === 'Enter' && solved(s.rows) && t.closest?.('button')) return;
   if (['Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
     key(e.key);
@@ -174,6 +208,7 @@ document.addEventListener('click', e => {
   const k = t.closest<HTMLElement>('#kb button');
   if (k) {
     key(k.dataset.k!);
+    if (me.detail === 0) focusFound();
     return;
   }
   const lay = t.closest<HTMLElement>('#lay button');
@@ -202,6 +237,24 @@ document.addEventListener('click', e => {
       (document.querySelector<HTMLElement>('[data-rest]') ?? document.querySelector<HTMLElement>(`.tile[data-r="${ri}"]`))?.focus();
     return;
   }
+  const answer = t.closest<HTMLElement>('[data-answer]'),
+    asked = toConfirm(s.rows);
+  if (answer && asked != null) {
+    const yes = answer.dataset.answer === 'yes';
+    remember(s);
+    s.rows = marked((yes ? confirmRow : doubtRow)(s.rows, asked));
+    say(yes ? '' : tx('confirm.enter'));
+    void changed();
+    if (me.detail === 0) {
+      if (yes) focusFound();
+      else
+        (
+          document.querySelector<HTMLElement>(`.tile.u[data-r="${asked}"]`) ??
+          document.querySelector<HTMLElement>(`.tile[data-r="${asked}"]`)
+        )?.focus();
+    }
+    return;
+  }
   const typed = t.closest<HTMLElement>('.tile[data-c]');
   if (typed) {
     const i = +typed.dataset.c!;
@@ -227,6 +280,7 @@ document.addEventListener('click', e => {
   const pick = t.closest<HTMLElement>('#sug button[data-w], #list button[data-w]');
   if (pick && pick.dataset.w!.length === s.len) {
     commit(pick.dataset.w!);
+    if (me.detail === 0) focusFound();
     $('board').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     return;
   }
@@ -247,21 +301,25 @@ document.addEventListener('click', e => {
     void changed();
     return;
   }
-  if (t.closest('#clear-colours')) {
+  // The same buttons are with the message of the word found, which goes away: with the keyboard, the focus goes on.
+  const next = me.detail === 0 && t.closest('[data-do]');
+  if (t.closest('#clear-colours, [data-do="clear-colours"]')) {
     if (!s.rows.length) return;
     remember(s);
     s.rows = clearColours(s.rows);
     say(tx('msg.coloursCleared'));
     void changed();
+    if (next) document.querySelector<HTMLElement>('.tile[data-r]')?.focus();
     return;
   }
-  if (t.closest('#reset')) {
+  if (t.closest('#reset, [data-do="reset"]')) {
     remember(s);
     s.rows = [];
     s.cur = '';
     setPos(null);
     say(tx('msg.newGame'));
     void changed();
+    if (next) $('reset').focus();
   }
 });
 
