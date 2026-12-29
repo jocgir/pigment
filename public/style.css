@@ -605,19 +605,28 @@ main .grid {
   flex-wrap: wrap;
   gap: 0 20px;
 }
+/* One grid for the whole list: the bars start and end at the same places, so that their lengths compare. */
 #sug {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 6px 12px;
+}
+#sug li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+#sug li.hint {
+  display: block;
 }
 #sug li button {
-  width: 100%;
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 2.2em minmax(0, auto) minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: subgrid;
+  row-gap: 0;
   align-items: center;
   text-align: start;
   background: var(--bg);
@@ -654,10 +663,12 @@ main .grid {
   background: var(--g);
 }
 #sug .v {
+  grid-column: 2 / -1;
   font-size: 14px;
   color: var(--mut);
+}
+#sug .v span {
   white-space: nowrap;
-  text-align: end;
 }
 #sug .c {
   display: inline-block;

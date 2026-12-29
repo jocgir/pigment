@@ -4,7 +4,7 @@
 import { FILTER_FIELDS, isBlank, readField, sift, type FilterEffect } from '../../shared/filter.ts';
 import { knownOf, tilesToCheck, type Tile } from '../../shared/help.ts';
 import { candidates, excludedFlags, FLAGS, solved, withWords, type Dictionary } from '../../shared/words.ts';
-import type { Scored } from '../../shared/entropy.ts';
+import { barShares, rankGuesses, type Scored } from '../../shared/entropy.ts';
 import { WORD_LANGS, dictionary } from './dictionaries.ts';
 import { $, esc, num, pct } from './dom.ts';
 import { formatList } from 'descaps-common/i18n';
@@ -16,13 +16,14 @@ import { ownWords, type State } from './state.ts';
 declare const WORKER_SOURCE: string;
 let workerUrl: string | null = null;
 
-/** A suggestion: the word, its bits, the candidates expected to be left, whether it may be the answer, and how likely. */
+/** A suggestion: the word, how many words it leaves on average (null when only its chance matters), whether it may be
+ * the answer, how likely, and the score that its bar shows. */
 interface Suggestion {
   w: string;
-  bits: number;
-  left: number;
+  left: number | null;
   possible: boolean;
   chance: number;
+  score: number;
 }
 
 let dict: Dictionary | null = null;
@@ -316,7 +317,10 @@ export function suggest(s: State): void {
   }
   if (kept.length <= 2) {
     const total = kept.reduce((t, i) => t + d.weights[i], 0);
-    suggestions = kept.map(i => ({ w: d.words[i], bits: 0, left: 1, possible: true, chance: d.weights[i] / total }));
+    suggestions = kept.map(i => {
+      const chance = d.weights[i] / total;
+      return { w: d.words[i], left: null, possible: true, chance, score: chance };
+    });
     renderSuggestions();
     bar(1);
     return;
@@ -350,15 +354,9 @@ export function suggest(s: State): void {
       bar(Math.max(0.02, e.data.p));
       return;
     }
-    suggestions = e.data
-      .done!.map(([g, bits, left]) => {
-        const i = pool[g],
-          isPossible = possible.has(i),
-          chance = isPossible ? d.weights[i] / totalW : 0;
-        return { w: d.words[i], bits, left, possible: isPossible, chance, score: bits + chance * Math.log2(n) };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
+    suggestions = rankGuesses(e.data.done!, n, ev.length, g => (possible.has(pool[g]) ? d.weights[pool[g]] / totalW : 0))
+      .slice(0, 10)
+      .map(({ index, ...r }) => ({ ...r, w: d.words[pool[index]], possible: possible.has(pool[index]) }));
     renderSuggestions();
     bar(1);
     stopWorker();
@@ -372,15 +370,26 @@ export function suggest(s: State): void {
   });
 }
 
+/** What a suggestion is worth: « leaves ~18 words · 3% chance ». */
+function worth({ left, possible, chance }: Suggestion): string[] {
+  // The smallest share shown is 1%: below, « < 1% », as 0% would say that the word cannot be the answer.
+  const odds = possible ? tx('panel.chance', { chance: chance < 0.005 ? `< ${pct(0.01)}` : pct(chance) }) : tx('panel.never');
+  if (left === null) return [odds];
+  const n = left < 10 ? Math.round(left * 10) / 10 : Math.round(left);
+  return [tx('panel.leaves', { n, left: num(n, Number.isInteger(n) ? 0 : 1) }), odds];
+}
+
 function renderSuggestions(): void {
-  const maxBits = Math.log2(kept.length) || 1;
-  $('sug').innerHTML = (suggestions ?? [])
+  const list = suggestions ?? [],
+    bars = barShares(
+      list.map(r => r.score),
+      kept.length,
+    );
+  $('sug').innerHTML = list
     .map((r, k) => {
-      const v =
-        r.bits > 0
-          ? tx('panel.bits', { bits: num(r.bits, 2), left: num(r.left, r.left < 10 ? 1 : 0) })
-          : tx('panel.chance', { chance: pct(r.chance) });
-      return `<li><button data-w="${esc(r.w)}"><span class="n">${num(k + 1)}</span><span class="w">${esc(r.w)}${r.possible ? `<span class="c" title="${h('panel.possible')}"></span>` : ''}</span><span class="bar"><i style="width:${Math.min(100, (r.bits / maxBits) * 100)}%"></i></span><span class="v">${esc(v)}</span></button></li>`;
+      const dot = r.possible ? `<span class="c" title="${h('panel.possible')}"></span>` : '',
+        values = worth(r).map(text => `<span>${esc(text)}</span>`);
+      return `<li><button data-w="${esc(r.w)}"><span class="n">${num(k + 1)}</span><span class="w">${esc(r.w)}${dot}</span><span class="bar"><i style="width:${bars[k] * 100}%"></i></span><span class="v">${values.join(' · ')}</span></button></li>`;
     })
     .join('');
 }
