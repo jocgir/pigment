@@ -25,7 +25,7 @@ import {
   type Row,
   type WordLang,
 } from '../shared/words.ts';
-import { scoreGuesses } from '../shared/entropy.ts';
+import { barShares, rankGuesses, scoreGuesses, type Scored } from '../shared/entropy.ts';
 
 test('colours: greens first, then yellows while the answer has letters left', () => {
   assert.equal(feedback('RAIES', 'PLUIE'), '00110');
@@ -528,4 +528,44 @@ test('entropy: a guess that splits the candidates evenly tells the most', () => 
   assert.equal(casas[2], 1, 'one candidate left on average');
   assert.equal(xxxxx[1], 0);
   assert.equal(xxxxx[2], 4);
+});
+
+test('next words: ordered by the cut plus the chance of being the answer, not by either alone', () => {
+  // COULE, SEULE, CULEE and a word that cannot be the answer, as scored in a real game with 100 possible words.
+  const scored: Scored[] = [
+    [0, 4.72, 17],
+    [1, 4.79, 18],
+    [2, 4.69, 19],
+    [3, 4.75, 16],
+  ];
+  const chances = [0.01, 0.03, 0.03, 0];
+  const ranked = rankGuesses(scored, 100, 100, g => chances[g]);
+  assert.deepEqual(
+    ranked.map(r => r.index),
+    [1, 2, 0, 3],
+  );
+  assert.ok(Math.abs(ranked[0].score - (4.79 + 0.03 * Math.log2(100))) < 1e-9);
+  assert.deepEqual([ranked[0].left, ranked[0].chance], [18, 0.03]);
+  assert.equal(ranked[3].score, 4.75, 'no chance: the cut alone');
+});
+
+test('next words: the words left are those of the whole list, not of the sample scored', () => {
+  assert.equal(rankGuesses([[0, 3, 50]], 10000, 2500, () => 0)[0].left, 200);
+});
+
+test('bars: never longer for a word ranked lower, even when a score goes over log2 of the possible words', () => {
+  assert.deepEqual(barShares([4, 2, 1], 256), [0.5, 0.25, 0.125], 'full: the whole list settled');
+  assert.deepEqual(barShares([4, 3, 2], 4), [1, 0.75, 0.5], 'the best score is the full bar when it is over');
+  assert.deepEqual(barShares([1], 1), [1], 'one word left, certain');
+  assert.deepEqual(barShares([0], 1), [0]);
+  assert.deepEqual(barShares([], 0), []);
+  const cands = ['CASAS', 'CASOS', 'COSAS', 'NIÑOS'];
+  const scored = scoreGuesses({ length: 5, letters: LETTERS, candidates: cands.join(''), weights: [8, 1, 1, 1], guesses: cands.join('') });
+  const ranked = rankGuesses(scored, 4, 4, g => [8, 1, 1, 1][g] / 11);
+  const bars = barShares(
+    ranked.map(r => r.score),
+    4,
+  );
+  for (let i = 1; i < bars.length; i++) assert.ok(bars[i] <= bars[i - 1]);
+  assert.ok(bars.every(b => b >= 0 && b <= 1));
 });

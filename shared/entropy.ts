@@ -79,3 +79,36 @@ export function scoreGuesses(
   }
   return out;
 }
+
+/** A guess's place among the next words: its index in `guesses`, what is shown of it, and the score that orders it. */
+export interface Ranked {
+  index: number;
+  /** How many of the possible words it leaves on average. */
+  left: number;
+  /** Its chance of being the answer; 0 when it cannot be. */
+  chance: number;
+  score: number;
+}
+
+/**
+ * The guesses, best first: how much each cuts the list, in bits, plus its chance of being the answer times the bits
+ * that finding it would give. `total` is the number of possible words and `sampled` how many of them the guesses were
+ * scored against: the words left are counted in that sample, so they are brought back to the whole list.
+ */
+export function rankGuesses(scored: readonly Scored[], total: number, sampled: number, chanceOf: (index: number) => number): Ranked[] {
+  return scored
+    .map(([index, bits, left]) => {
+      const chance = chanceOf(index);
+      return { index, left: (left * total) / sampled, chance, score: bits + chance * Math.log2(total) };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The length of each score's bar, from 0 to 1. A full bar is a guess that would settle the whole list (log2 of the
+ * number of possible words), or the best score when it is higher: a lower score never gets a longer bar.
+ */
+export function barShares(scores: readonly number[], total: number): number[] {
+  const full = Math.max(Math.log2(total), ...scores) || 1;
+  return scores.map(score => score / full);
+}
