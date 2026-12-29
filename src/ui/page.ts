@@ -4,6 +4,7 @@
 import { LANG_NAMES, formatList, type Lang } from 'descaps-common/i18n';
 import { langPicker } from 'descaps-common/ui';
 import { appSwitcher } from 'descaps-common/ui/apps';
+import { FILTER_FIELDS, type FilterField } from '../../shared/filter.ts';
 import type { Flag, Layout } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 import { esc } from './dom.ts';
@@ -39,6 +40,23 @@ export function exclusions(s: State): string {
     )
     .join('');
 }
+
+const FILTER_KEYS = { with: 'filter.with', without: 'filter.without', pattern: 'filter.pattern' } as const;
+/** What each field may hold, for words of a length. */
+export const filterExample = (field: FilterField, len: number): string =>
+  tx('filter.example', { example: { with: 'RE', without: 'STN', pattern: '?A??E'.padEnd(len, '?').slice(0, len) }[field] });
+
+/** The filter: its three fields, what it does and the button that clears it (results.ts). */
+const filter = (s: State): string => `
+<div id="filter" role="group" aria-labelledby="filter-title">
+  <h3 id="filter-title">${h('filter.title')}</h3>
+  <div class="fields">${FILTER_FIELDS.map(
+    f =>
+      `<label class="f-${f}">${h(FILTER_KEYS[f])}<input type="text" id="filter-${f}" data-filter="${f}" value="${esc(s.filter[f])}" placeholder="${esc(filterExample(f, s.len))}" aria-describedby="filter-hint" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`,
+  ).join('')}</div>
+  <p class="legend" id="filter-hint">${h('filter.hint')}</p>
+  <div class="ctl"><p id="filter-state" role="status"></p><button class="btn" id="clear-filter" hidden>${h('filter.clear')}</button></div>
+</div>`;
 
 const GEAR =
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
@@ -110,6 +128,7 @@ export function frame(s: State): string {
     <aside class="panel">
       <h2>${h('panel.title')}</h2>
       <div class="big"><b id="count">…</b><span id="countlbl"></span></div>
+      ${filter(s)}
       <label class="opt"><input type="checkbox" id="hard"${s.hard ? ' checked' : ''}> ${h('options.hard')}</label>
       <div class="excl" id="excl">${exclusions(s)}</div>
       <p class="found" id="found" role="status" tabindex="-1"></p>
@@ -143,7 +162,6 @@ export function frame(s: State): string {
     <div class="head">
       <div><h2>${h('list.title')}</h2><p id="listinfo"></p></div>
       <div class="ctl">
-        <input type="search" id="q" placeholder="${h('list.filter')}" aria-label="${h('list.filterLabel')}">
         <label class="opt flat"><input type="checkbox" id="rare"${s.rare ? ' checked' : ''}> ${h('list.rare')}</label>
       </div>
     </div>
@@ -173,6 +191,7 @@ export function frame(s: State): string {
         <li>${h('how.clear')}</li>
         <li>${h('how.found')}</li>
         <li>${h('how.missing')}</li>
+        <li>${h('how.filter')}</li>
         <li>${h('how.frequency')}</li>
         <li>${h('how.entropy')}</li>
         <li>${h('how.languages', { languages: formatList(lang(), langs.map(wordLangName)) })}</li>

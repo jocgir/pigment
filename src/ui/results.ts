@@ -1,13 +1,15 @@
 // What the game leaves possible: the count, the best next words (scored in a worker), the list of possible words and
 // the map of letters by position. update() works it out again after a change; render() draws it again in another
 // language without working anything out.
+import { FILTER_FIELDS, isBlank, readField, sift, type FilterEffect } from '../../shared/filter.ts';
 import { knownOf, tilesToCheck, type Tile } from '../../shared/help.ts';
-import { candidates, excludedFlags, FLAGS, listFilter, solved, withWords, type Dictionary } from '../../shared/words.ts';
+import { candidates, excludedFlags, FLAGS, solved, withWords, type Dictionary } from '../../shared/words.ts';
 import type { Scored } from '../../shared/entropy.ts';
 import { WORD_LANGS, dictionary } from './dictionaries.ts';
 import { $, esc, num, pct } from './dom.ts';
 import { formatList } from 'descaps-common/i18n';
 import { h, lang, tx } from './lang.ts';
+import { filterExample } from './page.ts';
 import { ownWords, type State } from './state.ts';
 
 /** The worker's code (src/ui/worker.ts), bundled as a string by scripts/build-ui.mjs. */
@@ -27,8 +29,13 @@ let dict: Dictionary | null = null;
 /** The dictionary of the current language and length, once loaded. */
 export const current = (): Dictionary | null => dict;
 let loadedKey = '';
-/** The indexes of the possible words, most common first. */
-export let cands: number[] = [];
+/** The indexes of the possible words, most common first, whatever the filter. */
+let cands: number[] = [];
+/** Those that the filter keeps: what the page shows, and what the next words are scored against. */
+let kept: readonly number[] = [];
+let effect: FilterEffect = 'off';
+/** Whether the filter alone leaves no word. */
+const emptied = (): boolean => effect === 'none' || effect === 'long';
 /** When no word fits: those that would with the kinds of words left out, and the tiles that keep every word out. */
 let help: { excluded: number[]; tiles: Tile[] } | null = null;
 let suggestions: Suggestion[] | null = null;
@@ -37,7 +44,7 @@ let shown = 200;
 let failed = false;
 
 const wordsOf = (idx: readonly number[]): string[] => idx.map(i => dict!.words[i]);
-/** The possible words, for the tiles that are certain when a word is added. */
+/** The possible words, for the tiles that are certain when a word is added: the filter tells nothing of them. */
 export const candidateWords = (): string[] => (dict ? wordsOf(cands) : []);
 
 /** Once a guess is all green, the word found takes the place of the suggestions, and the list adds nothing. */
@@ -53,7 +60,7 @@ function renderFound(s: State): void {
     $('keep').dataset.keep = word;
     $<HTMLAnchorElement>('propose').href = proposal(s, word);
   }
-  $('best').hidden = !!word || !!help;
+  $('best').hidden = !!word || !!help || emptied();
 }
 
 /** The page of descaps-words that opens an issue for a missing word: nothing is sent until the player sends it there. */
@@ -132,15 +139,17 @@ function renderOwn(s: State): void {
 /** Works out everything again from the state (after a move, an option, another language or length). */
 export async function update(s: State): Promise<void> {
   stopWorker();
+  showFilter(s);
   const key = `${s.words}-${s.len}`;
   if (loadedKey !== key) {
     dict = null;
     cands = [];
+    kept = [];
+    effect = 'off';
     help = null;
     suggestions = null;
     failed = false;
-    $('count').textContent = '…';
-    $('countlbl').textContent = '';
+    renderCount();
     $('sug').innerHTML = `<li class="hint left">${h('panel.loading')}</li>`;
     $('list').innerHTML = '';
     $('heat').innerHTML = '';
@@ -172,13 +181,31 @@ export async function update(s: State): Promise<void> {
     cands.length || solved(s.rows)
       ? null
       : { excluded: out ? candidates(d, s.rows, 0).slice(0, 12) : [], tiles: tilesToCheck(d, s.rows, out).slice(0, 3) };
+  refilter(s);
+}
+
+/** Puts the filter in its fields; a field that already says the same is left as it is typed. */
+export function showFilter(s: State, tidy = false): void {
+  for (const f of FILTER_FIELDS) {
+    const field = $<HTMLInputElement>(`filter-${f}`);
+    if (tidy || readField(f, field.value, WORD_LANGS[s.words].letters) !== s.filter[f]) field.value = s.filter[f];
+    field.placeholder = filterExample(f, s.len);
+  }
+  $('clear-filter').hidden = isBlank(s.filter);
+}
+
+/** Works out again what the filter keeps of the possible words, and the next words from it. */
+export function refilter(s: State): void {
+  showFilter(s);
+  if (!dict) return;
+  ({ kept, effect } = sift(dict, cands, s.rows, s.filter, s.len));
   shown = 200;
   suggestions = null;
   render(s);
   suggest(s);
 }
 
-/** Draws the results again as they are (after the page's language changed, or the list's filter). */
+/** Draws the results again as they are (after the page's language changed). */
 export function render(s: State): void {
   renderCount();
   renderFound(s);
@@ -194,14 +221,24 @@ export function render(s: State): void {
   else if (worker) $('sug').innerHTML = `<li class="hint left">${h('panel.computing')}</li>`;
 }
 
+/** How many words are possible, and what the filter does to them. */
 function renderCount(): void {
+  const n = kept.length,
+    total = num(cands.length);
+  const text = {
+    off: () => '',
+    on: () => tx('filter.on', { n, shown: num(n), total }),
+    none: () => tx('filter.none', { total }),
+    long: () => tx('filter.long'),
+  }[effect]();
+  if ($('filter-state').textContent !== text) $('filter-state').textContent = text;
   if (!dict) {
     $('count').textContent = failed ? '—' : '…';
     $('countlbl').textContent = '';
     return;
   }
-  $('count').textContent = num(cands.length);
-  $('countlbl').textContent = tx('panel.count', { n: cands.length });
+  $('count').textContent = num(n);
+  $('countlbl').textContent = tx('panel.count', { n });
 }
 
 const bar = (share: number): void => {
@@ -211,12 +248,12 @@ const bar = (share: number): void => {
 export function renderList(s: State): void {
   if (!dict) return;
   const d = dict,
-    off = solved(s.rows) ? ' disabled' : '',
-    keep = listFilter(($('q') as HTMLInputElement).value, WORD_LANGS[s.words].letters);
-  const f = cands.filter(i => (s.rare || i < d.common) && keep(d.words[i]));
-  const total = cands.reduce((t, i) => t + d.weights[i], 0) || 1;
+    off = solved(s.rows) ? ' disabled' : '';
+  const f = kept.filter(i => s.rare || i < d.common);
+  const total = kept.reduce((t, i) => t + d.weights[i], 0) || 1;
   $('listinfo').textContent =
     f.length === cands.length ? tx('list.sorted') : tx('list.filtered', { shown: num(f.length), total: num(cands.length) });
+  const none = emptied() ? 'filter.nothing' : kept.length ? 'list.onlyRare' : 'list.none';
   $('list').innerHTML =
     f
       .slice(0, shown)
@@ -224,7 +261,7 @@ export function renderList(s: State): void {
         const p = d.weights[i] / total;
         return `<button class="${i >= d.common ? 'r' : ''}" data-w="${esc(d.words[i])}"${off}>${esc(d.words[i])}${p >= 0.005 ? `<small>${pct(p, p < 0.1 ? 1 : 0)}</small>` : ''}</button>`;
       })
-      .join('') || `<p class="hint left">${h('list.none')}</p>`;
+      .join('') || `<p class="hint left">${h(none)}</p>`;
   $('more').hidden = f.length <= shown;
   $('more').textContent = tx('list.more', { n: f.length - shown });
 }
@@ -237,8 +274,8 @@ function renderHeat(s: State): void {
   const d = dict!,
     L = s.len,
     m: Record<string, number[]> = {};
-  const total = cands.reduce((t, i) => t + d.weights[i], 0) || 1;
-  for (const i of cands) {
+  const total = kept.reduce((t, i) => t + d.weights[i], 0) || 1;
+  for (const i of kept) {
     const w = d.words[i];
     for (let k = 0; k < L; k++) (m[w[k]] ??= new Array(L).fill(0))[k] += d.weights[i];
   }
@@ -271,38 +308,38 @@ export function suggest(s: State): void {
   stopWorker();
   const d = dict;
   if (!d) return;
-  if (cands.length === 0 || solved(s.rows)) {
+  if (kept.length === 0 || solved(s.rows)) {
     $('sug').innerHTML = '';
     bar(0);
     suggestions = [];
     return;
   }
-  if (cands.length <= 2) {
-    const total = cands.reduce((t, i) => t + d.weights[i], 0);
-    suggestions = cands.map(i => ({ w: d.words[i], bits: 0, left: 1, possible: true, chance: d.weights[i] / total }));
+  if (kept.length <= 2) {
+    const total = kept.reduce((t, i) => t + d.weights[i], 0);
+    suggestions = kept.map(i => ({ w: d.words[i], bits: 0, left: 1, possible: true, chance: d.weights[i] / total }));
     renderSuggestions();
     bar(1);
     return;
   }
   // Scored against the most common candidates (the list is sorted by frequency), with guesses from them and from the
   // common words (none of the kinds left out: a game would not take them as a guess); in hard mode, only possible words.
-  const ev = cands.slice(0, 2500),
-    possible = new Set(cands);
+  const ev = kept.slice(0, 2500),
+    possible = new Set(kept);
   let pool: number[];
-  if (s.hard) pool = cands.slice(0, 2500);
+  if (s.hard) pool = kept.slice(0, 2500);
   else {
-    const p = new Set(cands.slice(0, 1200)),
+    const p = new Set(kept.slice(0, 1200)),
       out = excludedFlags(WORD_LANGS[s.words], s.exclude);
     for (let i = 0; i < d.common && p.size < 3200; i++) if (!(d.flags[i] & out)) p.add(i);
     pool = [...p];
   }
-  const totalW = cands.reduce((t, i) => t + d.weights[i], 0);
+  const totalW = kept.reduce((t, i) => t + d.weights[i], 0);
   bar(0.02);
   $('sug').innerHTML = `<li class="hint left">${h('panel.computing')}</li>`;
   workerUrl ??= URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
   const me = new Worker(workerUrl),
     key = loadedKey,
-    n = cands.length;
+    n = kept.length;
   worker = me;
   me.onmessage = (e: MessageEvent<{ p?: number; done?: Scored[] }>) => {
     if (me !== worker || loadedKey !== key) {
@@ -336,7 +373,7 @@ export function suggest(s: State): void {
 }
 
 function renderSuggestions(): void {
-  const maxBits = Math.log2(cands.length) || 1;
+  const maxBits = Math.log2(kept.length) || 1;
   $('sug').innerHTML = (suggestions ?? [])
     .map((r, k) => {
       const v =
