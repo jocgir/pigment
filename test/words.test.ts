@@ -1,4 +1,4 @@
-// The game's rules and the word tools: colours (doubled letters), certain tiles, dictionaries, the list's filter,
+// The game's rules and the word tools: colours (doubled letters), certain tiles, dictionaries,
 // letters typed, and the entropy of a guess.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,6 @@ import {
   doubtRow,
   excludedFlags,
   gameLetter,
-  listFilter,
   notEntered,
   parseDictionary,
   remark,
@@ -510,16 +509,6 @@ test('a tile that the dictionary made certain changed by the player: the others 
   const either = addWord([], 'CRANE', ['CRATE', 'TRACE']);
   assert.deepEqual(shown(either), ['?2202']);
   assert.deepEqual(shown(colourTile(either, 0, 4, 0)), ['0.0.0.0.0']);
-});
-
-test("the list's filter: letters, patterns, letters left out", () => {
-  const f = (q: string) => ['CASAS', 'PERRO', 'TEXAS', 'NIÑOS'].filter(listFilter(q, LETTERS));
-  assert.deepEqual(f(''), ['CASAS', 'PERRO', 'TEXAS', 'NIÑOS']);
-  assert.deepEqual(f('as'), ['CASAS', 'TEXAS']);
-  assert.deepEqual(f('?E???'), ['PERRO', 'TEXAS']);
-  assert.deepEqual(f('-S'), ['PERRO']);
-  assert.deepEqual(f('ñ'), ['NIÑOS']);
-  assert.deepEqual(f('?a??? -t'), ['CASAS']);
 });
 
 test('letters typed: accents folded, Ñ kept where the game has it', () => {

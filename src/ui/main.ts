@@ -4,6 +4,7 @@ import { bindLangPickers } from 'descaps-common/ui';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { startPwa } from 'descaps-common/ui/pwa';
 import type { Colour } from '../../shared/feedback.ts';
+import { isBlank, noFilter, readField, type FilterField } from '../../shared/filter.ts';
 import {
   addWord,
   clearColours,
@@ -28,7 +29,7 @@ import { $, say } from './dom.ts';
 import { lang, onLang, setLang, tx, useLang } from './lang.ts';
 import { frame } from './page.ts';
 import { colourOfKey, pos, renderBoard, setPos, tileKeys } from './board.ts';
-import { candidateWords, current, render, renderList, showMore, suggest, update } from './results.ts';
+import { candidateWords, current, refilter, render, renderList, showFilter, showMore, suggest, update } from './results.ts';
 import { keepWord, load, pickLayout, remember, save, show, undo, type State } from './state.ts';
 
 const s: State = load(lang());
@@ -40,9 +41,8 @@ const describe = (): void => {
 };
 /** Draws the whole page (first visit, another language), then what the game shows. */
 function draw(): void {
-  const q = ($('q') as HTMLInputElement | null)?.value ?? '';
   app.innerHTML = frame(s);
-  ($('q') as HTMLInputElement).value = q;
+  showFilter(s);
   describe();
   renderBoard(s);
   render(s);
@@ -172,12 +172,15 @@ function setTile(ri: number, i: number, v: Colour, next = false, keyboard = fals
 }
 
 document.addEventListener('keydown', e => {
-  const t = e.target as Element;
+  const t = e.target as HTMLElement;
   // Nothing is typed on the board from the settings, wherever the focus is.
   if ($<HTMLDialogElement>('settings').open) return;
+  // Done with the filter: the next letters are for the board, and a phone puts its keyboard away.
+  if (e.key === 'Enter' && t.dataset?.filter && !e.isComposing) t.blur();
   if (t.closest?.('input,select,textarea,[data-lang-picker],[data-app-switcher]') || e.metaKey || e.ctrlKey || e.altKey) return;
   // These buttons take their own Enter, which does not validate the word typed.
-  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button, #help button, #own button, #own a, #open-settings')) return;
+  if (e.key === 'Enter' && t.closest?.('.acts button, #confirm button, #help button, #own button, #own a, #filter button, #open-settings'))
+    return;
   const tile = t.closest?.<HTMLElement>('.tile[data-r]');
   if (tile) {
     const ri = +tile.dataset.r!,
@@ -311,8 +314,17 @@ document.addEventListener('click', e => {
     const { keep, forget } = own.dataset;
     keepWord(s.words, s.len, (keep ?? forget)!, keep != null);
     void update(s).then(() => {
-      if (me.detail === 0) (keep != null ? $('found') : (document.querySelector<HTMLElement>('[data-forget]') ?? $('q'))).focus();
+      if (me.detail === 0) (keep != null ? $('found') : (document.querySelector<HTMLElement>('[data-forget]') ?? $('rare'))).focus();
     });
+    return;
+  }
+  // Not a move of the game either.
+  if (t.closest('#clear-filter')) {
+    s.filter = noFilter();
+    save(s);
+    refilter(s);
+    showFilter(s, true);
+    if (me.detail === 0) $('filter-with').focus();
     return;
   }
   if (t.closest('#more')) {
@@ -335,18 +347,20 @@ document.addEventListener('click', e => {
   // The same buttons are with the message of the word found, which goes away: with the keyboard, the focus goes on.
   const next = me.detail === 0 && t.closest('[data-do]');
   if (t.closest('#clear-colours, [data-do="clear-colours"]')) {
-    if (!s.rows.length) return;
-    remember(s);
+    if (!s.rows.length && isBlank(s.filter)) return;
+    remember(s, true);
     s.rows = clearColours(s.rows);
-    say(tx('msg.coloursCleared'));
+    s.filter = noFilter();
+    say(s.rows.length ? tx('msg.coloursCleared') : '');
     void changed();
     if (next) document.querySelector<HTMLElement>('.tile[data-r]')?.focus();
     return;
   }
   if (t.closest('#reset, [data-do="reset"]')) {
-    remember(s);
+    remember(s, true);
     s.rows = [];
     s.cur = '';
+    s.filter = noFilter();
     setPos(null);
     say(tx('msg.newGame'));
     void changed();
@@ -359,6 +373,11 @@ document.addEventListener('change', e => {
   if (t.dataset.exclude) {
     s.exclude[t.dataset.exclude as Flag] = t.checked;
     void changed();
+    return;
+  }
+  // Left: the field shows what was read of it.
+  if (t.dataset.filter) {
+    showFilter(s, true);
     return;
   }
   if (t.name === 'layout') {
@@ -397,7 +416,14 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('input', e => {
-  if ((e.target as Element).id === 'q') renderList(s);
+  const { dataset, value } = e.target as HTMLInputElement;
+  const field = dataset.filter as FilterField | undefined;
+  if (!field) return;
+  const read = readField(field, value, WORD_LANGS[s.words].letters);
+  if (read === s.filter[field]) return;
+  s.filter = { ...s.filter, [field]: read };
+  save(s);
+  refilter(s);
 });
 
 let rt: ReturnType<typeof setTimeout> | undefined;

@@ -24,7 +24,9 @@ const put = (key: string, value: unknown): void => {
 };
 const RAIES = { w: 'RAIES', p: '00110' },
   PLUIE = { w: 'PLUIE', p: '22011', u: '00100' },
-  MAISON = { w: 'MAISON', p: '010020' };
+  MAISON = { w: 'MAISON', p: '010020' },
+  NONE = { with: '', without: '', pattern: '' },
+  RE = { with: 'RE', without: 'S', pattern: '?A' };
 
 beforeEach(async () => {
   use(storage);
@@ -33,7 +35,17 @@ beforeEach(async () => {
 });
 
 test('a first visit: an empty board, in the language of the page when it has words', () => {
-  assert.deepEqual(load('fr'), { words: 'fr', len: 5, rows: [], cur: '', hard: false, rare: true, layouts: {}, exclude: { proper: true } });
+  assert.deepEqual(load('fr'), {
+    words: 'fr',
+    len: 5,
+    rows: [],
+    cur: '',
+    filter: NONE,
+    hard: false,
+    rare: true,
+    layouts: {},
+    exclude: { proper: true },
+  });
   assert.equal(load('ja').words, 'en');
 });
 
@@ -58,6 +70,7 @@ test('each language and length keeps its game and the word being typed; the opti
     len: 6,
     rows: [MAISON],
     cur: 'C',
+    filter: NONE,
     hard: true,
     rare: true,
     layouts: {},
@@ -81,6 +94,47 @@ test('undo across games: it goes back to the game changed, and leaves the others
   assert.equal(s.cur, 'MAI');
 });
 
+test('the filter is kept with each game; one saved before there was a filter, or a damaged one, still loads', async () => {
+  const s = load('fr');
+  s.filter = RE;
+  show(s, 'fr', 6);
+  assert.deepEqual(s.filter, NONE);
+  s.filter = { ...NONE, with: 'Z' };
+  show(s, 'fr', 5);
+  assert.deepEqual(s.filter, RE);
+  save(s);
+  assert.equal('filter' in JSON.parse(store.get('pigment')!), false, 'not with the options');
+  ({ load, save, show } = await visit());
+  assert.deepEqual(load('en').filter, RE);
+  put('pigment:fr-5', { rows: [RAIES], cur: 'AB' });
+  assert.deepEqual([load('fr').rows, load('fr').cur, load('fr').filter], [[RAIES], 'AB', NONE]);
+  for (const filter of [3, null, 'RE', [], { with: 3, pattern: null }]) {
+    put('pigment:fr-5', { rows: [RAIES], cur: '', filter });
+    assert.deepEqual([load('fr').rows, load('fr').filter], [[RAIES], NONE], JSON.stringify(filter));
+  }
+  put('pigment:fr-5', { rows: [], cur: '', filter: { with: 'é<b>', without: 4, pattern: '.a' } });
+  assert.deepEqual(load('fr').filter, { with: 'EB', without: '', pattern: '?A' });
+});
+
+test('undo brings the filter back only when it takes back a step that cleared it', () => {
+  const s = load('fr');
+  s.filter = RE;
+  // A colour, then the filter changed: undoing the colour leaves the filter.
+  remember(s);
+  s.rows = [RAIES];
+  s.filter = { ...RE, with: 'R' };
+  assert.ok(undo(s));
+  assert.deepEqual([s.rows, s.filter], [[], { ...RE, with: 'R' }]);
+  // « Clear all », and from another length.
+  remember(s, true);
+  s.filter = NONE;
+  show(s, 'fr', 6);
+  undo(s);
+  assert.deepEqual([s.len, s.filter], [5, NONE]);
+  undo(s);
+  assert.deepEqual(s.filter, { ...RE, with: 'R' });
+});
+
 test('undoing a change of length keeps what was typed since in the game it returns from', () => {
   const s = load('fr');
   show(s, 'fr', 6);
@@ -100,6 +154,7 @@ test('the game of an earlier version becomes the game of its language and length
     len: 6,
     rows: [MAISON],
     cur: 'AB',
+    filter: NONE,
     hard: true,
     rare: false,
     layouts: { fr: 'qwerty' },

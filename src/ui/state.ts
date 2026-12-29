@@ -1,8 +1,9 @@
-// The games being copied, one per language of words and length: the rows played and the word being typed. The state is
+// The games being copied, one per language of words and length: the rows played, the word being typed and the filter. The state is
 // the game shown, with the options, common to all games.
 // Kept in this browser (localStorage): 'pigment' has the language and length shown last and the options, and
 // 'pigment:<lang>-<length>' each game; 'pigment:own:<lang>-<length>' has the player's own words. One key per game, so that a damaged one, or another tab, leaves the others alone.
 import { langOf, type LangChoice } from 'descaps-common/i18n';
+import { noFilter, readFilter, type Filter } from '../../shared/filter.ts';
 import { LAYOUTS, type Flag, type Layout, type Row } from '../../shared/words.ts';
 import { WORD_LANGS } from './dictionaries.ts';
 
@@ -11,6 +12,8 @@ export interface Game {
   rows: Row[];
   /** The word being typed. */
   cur: string;
+  /** The player's filter on the possible words. */
+  filter: Filter;
 }
 
 export interface State extends Game {
@@ -69,6 +72,7 @@ function gameIn(data: Record<string, unknown> | null, words: string, len: number
   return {
     rows: Array.isArray(data?.rows) && data.rows.every(isRow) ? data.rows : [],
     cur: is(data?.cur, letters, `0,${len}`) ? data.cur : '',
+    filter: readFilter(data?.filter, letters),
   };
 }
 
@@ -101,6 +105,7 @@ export function load(pageLang: LangChoice): State {
     len,
     rows: [],
     cur: '',
+    filter: noFilter(),
     hard: saved?.hard === true,
     rare: saved?.rare !== false,
     // Before there was a keyboard per language, one was for all: it is kept for the language shown last.
@@ -116,8 +121,8 @@ export function load(pageLang: LangChoice): State {
 }
 
 /** Saves the game shown, and what is common to all. */
-export function save({ rows, cur, ...common }: State): void {
-  write(gameKey(common.words, common.len), { rows, cur });
+export function save({ rows, cur, filter, ...common }: State): void {
+  write(gameKey(common.words, common.len), { rows, cur, filter });
   write(KEY, common);
 }
 
@@ -136,11 +141,14 @@ export function keepWord(words: string, len: number, word: string, keep: boolean
   write(ownKey(words, len), { words: keep ? [...others, word] : others });
 }
 
-/** A step to undo: the language and length shown, with their game as it was; without a game, only another one was shown. */
+/**
+ * A step to undo: the language and length shown, with their game as it was; without a game, only another one was shown.
+ * The filter is in it only when the step cleared it: undoing another one leaves the filter as it is.
+ */
 interface Step {
   words: string;
   len: number;
-  game?: Game;
+  game?: Omit<Game, 'filter'> & Partial<Pick<Game, 'filter'>>;
 }
 const history: Step[] = [];
 const push = (step: Step): void => {
@@ -153,8 +161,9 @@ const open = (s: State, words: string, len: number): void => {
   Object.assign(s, { words, len }, gameIn(read(gameKey(words, len)), words, len));
 };
 
-/** Keeps the game shown as it is, for « Undo ». */
-export const remember = (s: State): void => push({ words: s.words, len: s.len, game: structuredClone({ rows: s.rows, cur: s.cur }) });
+/** Keeps the game shown as it is, for « Undo »; its filter too, before a step that clears it. */
+export const remember = (s: State, withFilter = false): void =>
+  push({ words: s.words, len: s.len, game: structuredClone({ rows: s.rows, cur: s.cur, ...(withFilter && { filter: s.filter }) }) });
 
 /** Shows the game of another language or length, as it was left (empty at first). « Undo » comes back. */
 export function show(s: State, words: string, len: number): void {

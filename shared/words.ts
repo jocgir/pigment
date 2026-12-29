@@ -363,27 +363,6 @@ export function candidates(d: Dictionary, rows: readonly Row[], exclude: number)
   return out;
 }
 
-/**
- * The list's filter, as typed: letters the word contains (« RE »), a pattern with ? . _ or * for any letter
- * (« ?A??E »), and -LETTERS for letters it must not have (« -RS »). Returns a test for a word.
- */
-export function listFilter(query: string, letters: string): (word: string) => boolean {
-  let q = query.trim().toUpperCase().normalize('NFC');
-  let without = '';
-  const m = q.match(new RegExp(`-([${letters}]+)`));
-  if (m) {
-    without = m[1];
-    q = q.replace(m[0], '').trim();
-  }
-  const keep = new RegExp(`[^${letters}?._*]`, 'g');
-  const pattern = /[?._*]/.test(q) ? new RegExp('^' + q.replace(keep, '').replace(/[?_*]/g, '.') + '$') : null;
-  return w => {
-    if (without && [...without].some(c => w.includes(c))) return false;
-    if (pattern) return pattern.test(w);
-    return !q || w.includes(q);
-  };
-}
-
 /** A letter typed or read, in the game's letters: accents folded (É → E), Ñ kept where the game has it. */
 export function gameLetter(key: string, letters: string): string | null {
   const up = key.toUpperCase();
