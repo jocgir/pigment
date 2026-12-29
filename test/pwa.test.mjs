@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPwa, LANGS } from 'descaps-common/pwa/build';
-import { loadServiceWorker } from 'descaps-common/pwa/testing';
+import { distFetch, loadServiceWorker } from 'descaps-common/pwa/testing';
 import { app } from '../scripts/pwa.mjs';
 
 const pngSize = file => {
@@ -44,19 +44,21 @@ test('the build writes a manifest per language, the offline page and the worker'
   rmSync(dir, { recursive: true });
 });
 
-test('the page opens from the kept shell when the network is gone', async () => {
+test('the page opens from the kept shell when the network is gone', async t => {
   const { dir } = built();
+  t.after(() => rmSync(dir, { recursive: true }));
   const source = readFileSync(join(dir, 'sw.js'), 'utf8');
-  rmSync(dir, { recursive: true });
+  const page = readFileSync(join(dir, 'index.html'), 'utf8');
+  const files = distFetch(dir);
   let online = true;
   const sw = loadServiceWorker(source, {
     origin: 'https://pigment.example',
-    fetch: () => (online ? new Response('static') : Promise.reject(new TypeError('offline'))),
+    fetch: req => (online ? files(req) : Promise.reject(new TypeError('offline'))),
   });
   await sw.install();
   await sw.activate();
   online = false;
   const { handled, response } = await sw.fetch('/', { mode: 'navigate' });
   assert.ok(handled);
-  assert.equal(await response.text(), 'static');
+  assert.equal(await response.text(), page);
 });
